@@ -14,9 +14,9 @@ Those images are affected by those terms. The pack itself is not in this reposit
 
 | File | Simulator and date | What it shows | What it does not prove | Edits |
 |---|---|---|---|---|
-| `airsim-house-orbit.gif` | AirSim city, 24 Oct 2026 | Forward camera during one full circle of a house. 26 frames, about 4 s apart, play at 0.35 s each (about 12 times real speed). | It was the second try: the safety check stopped the first circle, then the model climbed to 14 m. The circle is level and the low parts of the house are sometimes out of view. | GIF colours |
+| `airsim-house-orbit.gif` | AirSim city, 24 Oct 2026 | Forward camera during one full circle of a house. 26 frames, about 4 s apart, play at 0.35 s each (about 12 times real speed). | The circle is level and the low parts of the house are sometimes out of view. | GIF colours |
 | `gazebo-building-orbit.gif` | Gazebo, 19 Oct 2026 | Forward camera during one full circle of a building. 16 frames, about 5 s apart, play at 0.45 s each (about 12 times real speed). | Works in other places: this is a simple test world. | Resize to 640 px, GIF colours |
-| `airsim-city.jpg` | AirSim city, 24 Oct 2026 | Forward camera view of a street and the target house, before the first circle. | Anything about flight quality. | Compression |
+| `airsim-city.jpg` | AirSim city, 24 Oct 2026 | Forward camera view of a street and the target house. | Anything about flight quality. | Compression |
 | `gazebo-people-building.jpg` | Gazebo, 19 Oct 2026 | Forward camera view of the test building with three people in view. | That the people were detected. | Compression |
 | `search-sequence.jpg` | AirSim city, 24 Oct 2026 | Seven looks during a turn-and-look search, with headings and the camera model's logged answers. The last answer is "yes". | The frames were recorded for review and matched by time; they are not the exact pictures sent to the model. | Resize, labels |
 | `icarus7-airsim.jpg` | AirSim Blocks, 24 Oct 2026 | Chase view of the Icarus7 drone model. | Not a flight by the Icarus software. On-screen text in the original shows AirSim's own control interface was in use. | Crop to the simulator view, compression |

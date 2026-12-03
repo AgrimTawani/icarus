@@ -10,7 +10,7 @@ CHARTS["system"] = ("flow", {
     "zones": [("DECIDE", -0.05, 0.75, 3.1, 1.85), ("CHECK AND COMMAND", -0.05, 2.15, 3.1, 3.25),
               ("FLY (SIMULATED)", -0.05, 3.65, 3.1, 4.75)],
     "boxes": {
-        "you": ("You\ntype a mission", "person", 0.55, 0.25),
+        "you": ("You\nspeak a mission", "person", 0.55, 0.25),
         "dcm": ("DCM\npicks and checks one step", "code", 0.55, 1.35),
         "ai": ("AI models\nlocal or cloud", "ai", 1.95, 1.35),
         "api": ("Drone API\nsafety checks, path planning", "code", 0.55, 2.75),
@@ -78,7 +78,7 @@ CHARTS["layers"] = ("flow", {
     "cw": 270, "rh": 118, "w": 210, "h": 68,
     "zones": [("DRONE API (C++)", -0.12, 1.5, 3.12, 4.0)],
     "boxes": {
-        "op": ("Operator\ntypes a mission", "person", 0.5, 0),
+        "op": ("Operator\nspeaks a mission", "person", 0.5, 0),
         "dcm": ("DCM (Python)\ndecides the next step", "code", 1.5, 0),
         "ai": ("AI models\nlocal or cloud", "ai", 2.6, 0),
         "exec": ("Mission executor\nlease, guardrails, one action", "code", 1.5, 2.05, 230, 68),

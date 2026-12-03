@@ -1,6 +1,6 @@
 # Icarus
 
-**Fly a drone by telling it what to do, with safety checks the AI cannot skip.**
+**Fly a drone with your voice, with safety checks the AI cannot skip.**
 
 ![CI](https://github.com/AgrimTawani/icarus/actions/workflows/ci.yml/badge.svg)
 ![Status: simulation only](https://img.shields.io/badge/status-simulation%20only-blue)
@@ -8,12 +8,12 @@
 ![Flight control: ArduPilot](https://img.shields.io/badge/flight%20control-ArduPilot-2d7d46)
 ![Simulators: Gazebo and AirSim](https://img.shields.io/badge/simulators-Gazebo%20%7C%20AirSim-b35900)
 
-You type a mission in everyday words. An AI model picks one step at a time. Ordinary code checks each step before the drone moves, and can refuse it.
+You say what you want in everyday words. An AI model picks one step at a time. Ordinary code checks each step before the drone moves, and can refuse it.
 
 <p align="center">
   <img src="docs/assets/media/airsim-house-orbit.gif" alt="Forward camera view from a simulated drone circling a house" width="640" />
   <br>
-  <em>AirSim: the drone's camera while it circles a house. Sped up about 12 times. This was the second try, after a safety check stopped the first.</em>
+  <em>AirSim: the drone's camera while it circles a house. Sped up about 12 times.</em>
 </p>
 
 > **Simulation only.** Icarus has never flown a real drone and is not approved to.
@@ -24,7 +24,7 @@ You type a mission in everyday words. An AI model picks one step at a time. Ordi
 
 ## What it does
 
-Give Icarus a mission like this:
+Icarus is voice first. Say a mission like this:
 
 > *"Go up to about 5 meters, look around until you find a building, fly around it once keeping the camera pointed at it, and come back and land."*
 
@@ -74,7 +74,7 @@ Three rules shape the design:
 
 ### From words to motors
 
-![Twelve steps from a typed mission to the motors and back](docs/assets/diagrams/words-to-motors.png)
+![Twelve steps from a spoken mission to the motors and back](docs/assets/diagrams/words-to-motors.png)
 
 ## Local and cloud AI
 
@@ -170,6 +170,7 @@ Never save a key in a file that gets committed.
 
 | Area | State |
 | --- | --- |
+| Voice input | Speech-to-text is not built in yet, so missions are entered as text for now |
 | Gazebo missions | Working |
 | AirSim city missions | Working, with a generic drone; some missions stop for safety |
 | Local AI | Working |

@@ -1,6 +1,6 @@
 # Mission guide
 
-You type what you want in plain English. The model turns it into steps, one at a time, and sees the result of each
+Icarus is voice first: you say what you want in plain English. Speech-to-text is not built in yet, so for now the mission is passed in as text. The model turns it into steps, one at a time, and sees the result of each
 step before it picks the next. Safety rules in the Drone API can refuse or stop any step. All flights are simulated.
 
 ## Write a clear mission

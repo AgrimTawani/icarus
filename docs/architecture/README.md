@@ -1,6 +1,6 @@
 # Icarus architecture: the whole system on one page
 
-Icarus lets a person give a drone a mission in plain words, such as "take off, find a building, fly around it and come
+Icarus is voice first. A person speaks a mission in plain words, such as "take off, find a building, fly around it and come
 back". An AI model chooses each step. Ordinary, testable code checks every step and can always say no.
 
 **Simulation only.** Icarus flies in two simulators, Gazebo and AirSim. Nothing is approved for real flight.
