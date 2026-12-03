@@ -16,5 +16,5 @@ public launcher lives here. `./scripts/start-sim`, `./scripts/sim`, camera
 capture scripts, and existing Phase 8–12 commands remain supported aliases;
 they are not removed in V2 because existing automation may call them.
 
-See `docs/architecture/SIMULATION-CONNECTIONS.md` for the validated data flow
+See `docs/simulation/README.md` for the validated data flow
 and `scripts/README.md` for the command map.

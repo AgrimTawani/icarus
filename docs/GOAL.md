@@ -8,10 +8,10 @@ hardware without rewriting mission logic, model integration, safety policy,
 logging or evaluation.
 
 Icarus should let an operator express an objective in natural language, allow a
-local decision-making model to choose only from approved high-level actions,
+decision-making model (local or cloud) to choose only from approved high-level actions,
 and execute those actions through deterministic software and ArduPilot. The
-system must collect reproducible episodes so different base models—initially
-Qwen and Llama—can be compared and later fine-tuned on flight data.
+system must collect reproducible episodes so different models can be compared
+and later fine-tuned on flight data.
 
 ## V1 Product Outcome
 
@@ -57,7 +57,7 @@ development host; it is not the final onboard computer.
 ## Explicit Non-Goals for the Current Milestone
 
 - letting a language model produce raw actuator commands;
-- claiming obstacle avoidance before a planner and perception tests exist;
+- claiming obstacle avoidance beyond what simulated tests have shown;
 - treating a visually plausible Gazebo mesh as an aerodynamically validated
   airframe;
 - full ROS 2 adoption without a demonstrated need;
@@ -73,7 +73,7 @@ simulation and on the aircraft, failures are contained by deterministic layers,
 results are reproducible from repository state, and model quality can be
 compared using frozen scenarios and transparent metrics rather than anecdotes.
 
-Phases 6 through 9 have completed the operator surface, reproducible runtime,
-typed flight services and deterministic LiDAR obstacle avoidance. The immediate
-objective is Phase 10: produce synchronized, immutable and replayable episode
-records before any DCM is allowed to direct flight.
+The simulated system, LiDAR obstacle avoidance and episode recording are built,
+and models already direct simulated flights. No real drone has been flown. See
+[project status](reference/PROJECT-STATUS.md) and the [roadmap](ROADMAP.md) for
+what comes next.

@@ -172,7 +172,7 @@ def format_comparison(comparison):
     lines.append("")
     lines.append(
         "No single number here names a winner. Every dimension trades "
-        "against another (see docs/architecture/DCM-OBSERVE-V1.md): the "
+        "against another (see docs/archive/architecture/DCM-OBSERVE-V1.md): the "
         "aggregate agreement rate that looked highest earlier hid a model "
         "that never landed, and a deterministic baseline with zero "
         "latency and zero cost cannot navigate at all.")

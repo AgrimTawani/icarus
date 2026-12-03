@@ -1,42 +1,130 @@
-# Repository Map
+# Repository map
 
-```text
-Icarus/
-├── proto/icarus/v1/       Versioned API message contracts
-├── cpp/                   Deterministic autonomy services (currently scaffolds)
-├── python/                DCM, model, evaluation and dataset code (scaffolds)
-├── perception/            Sensor/perception modules (scaffolds)
-├── simulation/            Vehicle models, worlds, scenarios, parameters, plugins
-├── config/                Safety, DCM profile/macro, and simulation configuration
-├── tests/                 Cross-component test layout (currently scaffolds)
-├── scripts/               Stable operator/bootstrap entry points and builders
-├── docs/                  Canonical handbook, evidence and history
-├── logs/                  Local generated run artifacts; ignored
-└── third_party/           Local external source checkouts/builds; ignored
+Where everything is. "Not in Git" means it is made on your computer.
+
+```mermaid
+flowchart TD
+  S["scripts: commands"] --> P["python/dcm: mission loop"]
+  P --> R["python/model_runtime: cloud model"]
+  P --> V["python/perception: camera models"]
+  P --> X["proto: messages"]
+  X --> C["cpp: Drone API"]
+  C --> Q["perception: LiDAR, obstacle map"]
+  C --> A["ArduPilot SITL"]
+  A --> G["simulation: worlds and drone"]
 ```
 
-## Source Versus Generated Content
+## Top level
 
-Committed sources include scenario JSON, environment/sensor configuration,
-custom/model SDF and mesh assets, builders, launch/test scripts, parameters,
-protobuf definitions and documentation.
+| Path | Contents |
+| --- | --- |
+| `README.md` | Start page |
+| `CMakeLists.txt` | C++ build |
+| `.github/workflows/` | Automatic checks |
+| `config/` | Settings. See [Configuration](CONFIGURATION.md) |
+| `containers/` | Docker files |
+| `cpp/` | C++ services |
+| `perception/` | C++ LiDAR and obstacle map |
+| `proto/icarus/v1/` | Messages between Python and C++ |
+| `python/` | Python code |
+| `requirements/` | Python packages |
+| `scripts/` | Commands |
+| `simulation/` | Worlds, drone models, plugins |
+| `tests/` | Tests |
+| `docs/` | Documents |
 
-The following are recreated locally and must not be committed:
+Not in Git: `.venv/`, `build/`, `logs/`, `output/`, `tmp/`, `third_party/`, `_reference/`.
 
-- `.venv/` and tool caches;
-- `third_party/` clones and all upstream build products;
-- `logs/` and flight recordings;
-- `simulation/worlds/generated/`;
-- `simulation/models/phase5_*` scenario copies;
-- CMake and plugin build directories.
+## C++
 
-## Ownership Rules
+| Path | Does |
+| --- | --- |
+| `cpp/drone_api/` | gRPC server, control leases, capabilities, `main.cpp` |
+| `cpp/guardrails/` | Refuses unsafe commands. Also builds offline checking tools |
+| `cpp/mission_executor/` | Runs actions |
+| `cpp/local_planner/` | Finds paths around obstacles |
+| `cpp/safety_supervisor/` | Watches flight, acts on danger |
+| `cpp/state_engine/` | Latest drone state, battery checks |
+| `cpp/mavlink_gateway/` | Talks to ArduPilot |
+| `cpp/autonomy_core/` | Clock |
+| `perception/lidar/` | Gazebo and AirSim LiDAR input |
+| `perception/obstacle_map/` | Obstacle map |
 
-- Never modify `third_party/` to implement Icarus behavior.
-- Edit scenario declarations or builders, not generated scenario assets.
-- Keep simulator/hardware details behind adapters; do not import Gazebo or
-  AirSim concepts into mission or model contracts.
-- Component-local `README.md` files may stay beside code for immediate operating
-  details. Canonical cross-project documentation belongs under `docs/`.
-- Large raw recordings belong in external artifact storage once that system is
-  selected, referenced by immutable manifest rather than committed to Git.
+Folders holding only `.gitkeep`, such as `perception/camera/`, are empty placeholders.
+
+## Python
+
+| Path | Does |
+| --- | --- |
+| `python/dcm/fly_cli.py` | `dcm-fly` program |
+| `python/dcm/fly.py` | Mission loop |
+| `python/dcm/agent_tools.py` | Tools and their checks |
+| `python/dcm/skills.py` | Search and survey |
+| `python/dcm/destinations.py` | Places, objects, waypoints |
+| `python/dcm/actions.py` | Builds Drone API requests |
+| `python/dcm/agent_context.py` | Prompt and drone state for the model |
+| `python/dcm/llama_runtime.py` | Local model server |
+| `python/dcm/operator_control.py`, `console.py` | Your commands |
+| `python/model_runtime/` | Cloud model and local/cloud switch |
+| `python/perception/` | YOLO, vision model, measuring objects, landing zone |
+| `python/simulation/` | AirSim sensors (read only) |
+| `python/dataset_tools/` | Episode record, replay, export |
+| `python/dcm/evaluate*.py`, `compare*.py`, `observe*.py`, `promotion.py`, `v2_*.py` | Older offline evaluation |
+
+`python/evaluation/` is empty.
+
+## Scripts
+
+| Group | Commands |
+| --- | --- |
+| Install and check | `bootstrap`, `install_dependencies.sh`, `check-workspace`, `check-docs`, `generate-proto`, `build-metadata` |
+| Models | `setup-model-runtime`, `setup-vlm-runtime`, `setup-edge-vision-runtime`, `setup-vision-runtime` (older) |
+| Gazebo | `start-sim`, `sim`, `start-autonomy`, `manual-control`, `view-camera`, `capture-camera-frame`, `capture-depth-frame` |
+| AirSim | `start-airsim-realistic`, `start-airsim-stack`, `start-airsim`, `start-airsim-icarus7`, `start-autonomy-airsim`, `stop-airsim`, `view-airsim-camera`, `airsim-doctor`, `airsim-smoke`, `airsim-sensor-bridge`, `capture-airsim-frame`, `fetch-airsim-blocks`, `fetch-airvln-environments` |
+| Custom AirSim drone | `install-airsim-icarus7-module`, `validate-airsim-icarus7-module`, `test-airsim-icarus7-airlib`, `package-airsim-icarus7-environment` |
+| Fly | `dcm-fly`, `run-mission` |
+| Live tests | `test-phase8`, `test-phase9`, `test-phase12-low-battery`, `test-phase12-narrow-route`, `fly-episode-corpus` |
+| Live tests that no longer work | `test-phase12-dcm-timeout`, `run-golden-run` |
+| Episodes | `replay-episode`, `test-phase10`, `export-candidates`, `evaluate-live-episodes`, `report-edge-vision` |
+| Camera tools | `detect-edge-image`, `detect-image`, `assess-landing-zone`, `start-edge-vision` |
+| Older evaluation | `evaluate-dcm`, `observe-dcm`, `compare-dcm`, `build-dcm-feedback`, `evaluate-dcm-v2-promotion`, `check-phase12-gates`, `phase12-campaign`, `generate-dcm-body` |
+
+Useful files in `scripts/autonomy/`:
+
+| File | Does |
+| --- | --- |
+| `check_cloud_provider.py` | Checks a cloud service |
+| `replay_decision_latency.py` | Replays recorded decisions on a model |
+| `episode_latency.py` | Shows decision times |
+| `evaluate_operator_missions.py`, `run_operator_acceptance.py` | Run many missions |
+| `run_mission.py` | Drone API client that `dcm-fly` also uses |
+
+## Simulation
+
+| Path | Contents |
+| --- | --- |
+| `simulation/scenarios/` | Test settings |
+| `simulation/models/` | Drone and object models. `phase5_*` is generated |
+| `simulation/worlds/` | Worlds. `generated/` is generated |
+| `simulation/plugins/` | Gazebo plugins |
+| `simulation/parameters/` | ArduPilot parameters |
+| `simulation/airsim/` | Custom AirSim drone source |
+| `simulation/patches/` | Battery patch for the Gazebo plugin |
+
+## Documents
+
+| Path | Contents |
+| --- | --- |
+| [`docs/guides/`](../guides/GETTING-STARTED.md) | How to do things |
+| [`docs/architecture/`](../architecture/README.md) | How it works |
+| [`docs/simulation/`](../simulation/README.md) | Simulators |
+| [`docs/reference/`](CONFIGURATION.md) | Look-up tables |
+| [`docs/research/`](../research/README.md) | Experiments and results |
+| `docs/archive/` | Old documents. Often wrong now |
+| `docs/vehicle/`, `docs/startup/` | Drone parts, business documents |
+
+## Rules
+
+- Never edit `third_party/` or generated files. Change the source or add a patch.
+- Simulator details stay out of mission code.
+- Large recordings stay out of Git.

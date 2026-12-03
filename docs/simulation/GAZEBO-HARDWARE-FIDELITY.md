@@ -1,9 +1,9 @@
 # Gazebo Icarus7 Hardware-Fidelity Profile
 
-The adaptive Phase 1 API now also exposes autopilot-reported range, flow and
+The Drone API also exposes autopilot-reported range, flow and
 barometer readings with individual timestamps through `DroneState.navigation_sensors`.
-Planner context distinguishes above-home altitude from ground clearance and
-does not claim current flow fusion. See the [adaptive mission handoff](../architecture/PHASE1-ADAPTIVE-MISSIONS.md)
+The model's drone state distinguishes above-home altitude from ground clearance and
+does not claim current flow fusion. See the [adaptive mission handoff](../archive/architecture/PHASE1-ADAPTIVE-MISSIONS.md)
 for the exact boundary and manual tests; this telemetry addition was offline-tested.
 
 **Status:** hardware profile tested on 2026-09-28; Gazebo-to-ArduPilot sensor
@@ -16,7 +16,7 @@ This document is the source of truth for the hardware represented by
 `akshu_compact_sitl`. It supersedes older descriptions of a generic OAK-D,
 LW20, single IMU, single compass or single barometer. The physical source
 layout is
-`/home/agrim/Downloads/Icarus7_FlightControl_Review (2)/Icarus7_FlightControl_Review/FinalIntegrationLayout.json`.
+`~/Downloads/Icarus7_FlightControl_Review (2)/Icarus7_FlightControl_Review/FinalIntegrationLayout.json`.
 Gazebo uses FLU (`+X` forward, `+Y` left, `+Z` up), so the source package's
 right-positive Y coordinates are negated.
 
@@ -101,8 +101,8 @@ The onboard streamer accepts each sensor's native resolution and normalizes
 both feeds to 640×480 H.264/RTP at **30 FPS** by default. Port 5600 is
 `forward_d435i`; port 5601 is `downward_brio`. `view-camera` opens a normal
 two-column 1280×540-class window, limited to the current display work area.
-YOLO may inspect both RGB feeds. Qwen2-VL uses an ephemeral forward D435i
-capture. The landing assessor reads the named depth proxy, never invents BRIO
+YOLO and the vision model (VLM) can each use either RGB feed. VLM captures are
+temporary. The landing assessor reads the named depth proxy, never invents BRIO
 depth.
 
 No image pixels are retained by the routine sensor recorder. Its protobuf
@@ -162,7 +162,7 @@ third_party/ardupilot/.venv/bin/python scripts/simulation/test_autopilot_sensors
 The test compares motion and range with independent Gazebo truth, exercises
 sensor timeout/recovery and saves `sensor_acceptance_*/result.json` and bounded
 telemetry in the current simulator run. Ground truth is test evidence only;
-it is not sent into optical flow or the mission planner. Stop Terminal 1 with
+it is not sent into optical flow or the mission model. Stop Terminal 1 with
 Ctrl+C after the test has landed. For ordinary missions, use the usual
 `start-autonomy` / `dcm-fly` commands instead of the acceptance controller.
 
@@ -220,11 +220,10 @@ For the integrated stack:
 # separate terminals:
 ./scripts/view-camera
 ./scripts/start-autonomy --profile edge-vision
-./scripts/dcm-fly --runtime llama --role primary --mode autonomous \
-  --profile edge-vision --context-length 4096 --show-prompts
+./scripts/dcm-fly --runtime local --profile edge-vision --show-prompts
 ```
 
-The launcher's `sensors/health.json`, `camera_stream.json` and
+The launcher's `sensors/health.json`, `camera_stream.json`,
 `optical_flow.json` and `autopilot_sensors.json` must all report `ready` at startup;
 a non-stale active session must
 record `"gz_ip": "127.0.0.1"` and `"nominal_fps": 30`.

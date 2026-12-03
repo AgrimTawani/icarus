@@ -1,7 +1,7 @@
 # Icarus Third-Party Source Revisions
 
 External source trees are deliberately ignored and recreated beneath
-`third_party/` by `scripts/install_dependencies.sh`. Icarus-owned changes must
+`third_party/` by `scripts/bootstrap` and `scripts/setup-model-runtime`. Icarus-owned changes must
 not be made inside those trees.
 
 ## Known-Good Local Revisions
@@ -16,11 +16,11 @@ Recorded on 2026-09-12:
 
 llama.cpp is fetched by `scripts/setup-model-runtime` rather than the
 simulation bootstrap, because building it compiles CUDA kernels that only the
-Phase 11 model runtime needs. It reads the same lock file, so the pinned
+local model runtime needs. It reads the same lock file, so the pinned
 revision is authoritative either way. Pinning it matters for the same reason
 the model checksum does: llama.cpp changes sampling defaults, chat-template
 handling and GGUF parsing frequently, and an unpinned runtime would let those
-changes silently alter Phase 12 comparisons.
+changes silently alter model comparisons.
 
 These commits are enforced by
 `config/dependencies/third_party.lock.json`. The bootstrap fetches and checks
@@ -50,10 +50,12 @@ The experimental, simulation-only `edge-vision` profile uses
 `ultralytics/yolo11` (currently `yolo11s`, selected by the perception manifest)
 for 640 px detection. Historical runs used `yolo11n`.
 Ultralytics is AGPL-3.0; this dependency is research-only until a commercial
-licensing decision or a permissively licensed replacement is made. Qwen2-VL
-(`Qwen/Qwen2-VL-2B-Instruct` converted to the pinned Q4 GGUF plus f16 visual
-projector) is Apache-2.0 and is bounded qualitative evidence only, with no
-flight authority. Exact local hashes and source revision are recorded in
+licensing decision or a permissively licensed replacement is made.
+The local runtime answers camera questions with Qwen3.5-4B and its projector
+(hashes in `config/dcm/agent-runtime.json`). The setup script also installs the
+older Qwen2.5-VL-3B (`ggml-org/Qwen2.5-VL-3B-Instruct-GGUF`, pinned in
+`scripts/setup-vlm-runtime`). Check each model's licence at its source. Answers
+are qualitative evidence only, with no flight authority. Exact local hashes and source revision are recorded in
 `~/models/edge/MANIFEST.json`.
 
 The deterministic edge scenario also provisions version 1 of Mingfei's Gazebo

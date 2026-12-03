@@ -1,7 +1,7 @@
 # Compact Flight and One-Command Launch
 
 Original roadmap Phases 3 and 4 now pass their simulation gates, with the user's
-approved automated-flight substitution. See [acceptance evidence and scope](PHASE-3-4-COMPLETION.md).
+approved automated-flight substitution. See [acceptance evidence and scope](../archive/simulation/PHASE-3-4-COMPLETION.md).
 No hardware calibration or unrestricted autonomy is claimed.
 
 ## Run
@@ -162,7 +162,7 @@ with `scripts/simulation/test_compact_model.py`.
 ## Next boundary
 
 Phase 5 world/scenario layers are complete; see
-[Phase 5 acceptance](PHASE-5-COMPLETION.md). Phases 6 and 7 subsequently closed
+[Phase 5 acceptance](../archive/simulation/PHASE-5-COMPLETION.md). Phases 6 and 7 subsequently closed
 the operator-lifecycle and portable-runtime gates. The typed Drone API/MAVLink
 gateway, safety supervisor, DCM control, obstacle avoidance and real-hardware
 validation remain later work.

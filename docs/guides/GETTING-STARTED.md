@@ -1,95 +1,166 @@
-# Icarus Getting Started
+# Getting started
 
-## Supported Development Host
+This guide takes a fresh computer to a first simulated flight. Everything here is simulation. Nothing in Icarus is
+approved for a real drone.
 
-The current bootstrap path supports Ubuntu 24.04 x86_64. The verified laptop
-has 16 GiB RAM and an RTX 4050 6 GiB GPU. At least 30 GiB free disk space is
-recommended because ArduPilot, Gazebo, Python ML packages and build products are
-not small.
+You will set up three things:
 
-## Clone and Inspect
+| Part | What it is |
+| --- | --- |
+| Simulator | Gazebo draws the world and physics. ArduPilot SITL ("software in the loop") is the real autopilot program running on your computer. |
+| Drone API | A C++ service. It checks every flight command against safety rules before ArduPilot gets it. |
+| DCM | The Decision and Control Model. It reads your mission, asks an AI model for one step at a time, and sends that step to the Drone API. |
+
+```mermaid
+flowchart LR
+  P["You type a mission"] --> D["dcm-fly (DCM)"]
+  D --> M["AI model: local or cloud"]
+  M --> D
+  D --> A["Drone API and safety checks"]
+  A --> S["ArduPilot SITL"]
+  S --> G["Gazebo or AirSim"]
+```
+
+## 1. Check your computer
+
+| Need | Why |
+| --- | --- |
+| Ubuntu 24.04, x86_64 | The installer refuses anything else. |
+| 16 GB RAM | Size of the only computer it has been tested on. |
+| NVIDIA graphics card, about 6 GB | Runs the local model. The tested card is an RTX 4050 Laptop GPU. |
+| 30 GB free disk (about 75 GB more for AirSim cities) | Source code, builds, models. |
+| Mains power | On battery the laptop slows down and flights abort. |
+| `sudo` access and internet | Needed for installation. |
+
+The cloud model needs no graphics memory for decisions, but there is **no cloud-only installer yet**. The camera
+setup script in step 4 still checks the local model files, and the build in step 3 needs an NVIDIA driver.
+
+## 2. Install the Python and C++ tools
 
 ```bash
-git clone <repository-url> icarus
+git clone https://github.com/AgrimTawani/icarus.git
 cd icarus
-```
-
-Read [`../reference/DEPENDENCIES.md`](../reference/DEPENDENCIES.md) before
-running the bootstrap. System installation uses `sudo`, so it is a deliberate
-machine setup operation. Model and fine-tuning packages are separated from the
-normal development and simulation paths.
-
-## Select a Bootstrap Profile
-
-```bash
-# Lint, unit tests and protobuf tools only
-./scripts/bootstrap --profile dev
-
-# Development tools plus pinned ArduPilot SITL and Gazebo
-./scripts/bootstrap --profile simulation
-
-# Optional model/evaluation Python environment, without simulation
 ./scripts/bootstrap --profile ml
-
-# Everything (the legacy installer delegates here)
-./scripts/bootstrap --profile all
 ```
 
-External repositories are created under `third_party/`, project Python packages
-under `.venv/`, and ArduPilot Python packages under
-`third_party/ardupilot/.venv/`. All are local and ignored by Git. Exact upstream
-commits are enforced by `config/dependencies/third_party.lock.json`; direct
-Python dependencies are divided and version-pinned under `requirements/`.
+[`bootstrap`](../../scripts/bootstrap) has four profiles:
 
-Validate an existing installation without changing it:
+| Profile | Installs |
+| --- | --- |
+| `dev` | Compilers, Python environment, lint and test tools. |
+| `ml` | `dev` plus the AI packages and YOLO. |
+| `simulation` (default) | `dev` plus ArduPilot SITL and Gazebo. |
+| `all` | Everything above. |
+
+`--skip-system` skips the `apt` step. Expected last line: `Icarus ml bootstrap completed`.
+
+**Order matters.** Run `ml`, then step 3, then `simulation`. The final check of the `simulation` profile also
+looks for the llama.cpp source, which step 3 downloads.
+
+## 3. Install the local AI model
+
+This builds llama.cpp (the program that runs the model) and downloads the model the default settings expect.
+It uses `sudo` and may install about 3 GB of CUDA tools.
 
 ```bash
-./scripts/check-workspace --scope dev
+HF_REPO=bartowski/Qwen_Qwen3.5-4B-GGUF \
+MODEL_REVISION=ba06320255db2dbec194dad738d066be90dabf29 \
+MODEL_FAMILY=qwen3.5 \
+PRIMARY=Qwen_Qwen3.5-4B-Q4_K_M.gguf PRIMARY_QUANT=q4_k_m \
+SECONDARY=Qwen_Qwen3.5-4B-Q4_K_M.gguf SECONDARY_QUANT=q4_k_m \
+./scripts/setup-model-runtime
+
+.venv/bin/hf download bartowski/Qwen_Qwen3.5-4B-GGUF mmproj-Qwen_Qwen3.5-4B-f16.gguf \
+  --revision ba06320255db2dbec194dad738d066be90dabf29 --local-dir ~/models/qwen
+```
+
+Without those variables the script downloads an older model that does not match the default settings.
+
+Those settings also contain the original developer's home folder. Make your own copy with the right paths:
+
+```bash
+sed "s#/home/agrim#$HOME#g" config/dcm/agent-runtime.json > ~/models/agent-runtime.json
+```
+
+Details: [Model setup](MODEL-SETUP.md).
+
+## 4. Install the simulator and camera models
+
+```bash
+./scripts/bootstrap --profile simulation
+FLIGHT_MANIFEST=~/models/agent-runtime.json ./scripts/setup-edge-vision-runtime
+```
+
+The second command needs Gazebo, so keep this order. It downloads the YOLO detector, the moving-person models used in
+the `edge-vision` world, and a second vision model. It writes `~/models/edge/MANIFEST.json`.
+
+Check everything without flying:
+
+```bash
 ./scripts/check-workspace --scope simulation
+./scripts/start-sim --list-profiles
 ```
 
-Docker definitions are available at `containers/Dockerfile.dev` and
-`containers/Dockerfile.simulation`. The development image is suitable for CI.
-The simulation image needs the usual host display/GPU forwarding for a GUI;
-headless operation needs neither. Xbox/USB devices are host resources and must
-be passed explicitly by the container operator.
+The first command runs the tests and builds. It ends with `Icarus simulation workspace validation passed`.
 
-## Validate the Simulation Assets
+## 5. Fly a first mission
+
+Open three terminals in the repository.
+
+**Terminal 1: simulator.** Wait for `SIMULATOR READY`. Add `--gui` to see the world.
 
 ```bash
-./scripts/simulation/validate_sdf.sh
-/usr/bin/python3 scripts/simulation/test_phase5_scenarios.py
+./scripts/start-sim --profile edge-vision
 ```
 
-Then run the lightweight integrated scenario:
+**Terminal 2: Drone API.** Wait for `ICARUS_DRONE_API_READY`. The first run compiles the code.
 
 ```bash
-./scripts/sim --profile simulation-wind
+./scripts/start-autonomy --profile edge-vision
 ```
 
-Use `--gui` only when a desktop display is available. For manual operation,
-replace `scripts/sim` with `scripts/start-sim`, then connect
-`scripts/manual-control` and optionally `scripts/view-camera` from independent
-terminals. Run `./scripts/start-sim --list-profiles` to inspect named profiles.
+**Terminal 3: mission.** This uses the local model, so it needs no internet.
 
-## Expected Local Artifacts
+```bash
+./scripts/dcm-fly --runtime local --manifest ~/models/agent-runtime.json
+```
 
-- `third_party/`: official external source checkouts and builds;
-- `.venv/`: project Python environment;
-- `simulation/worlds/generated/`: deterministic generated worlds;
-- `simulation/models/phase5_*`: scenario-specific generated model copies;
-- `logs/`: run logs, telemetry and acceptance results.
+At `mission>` type:
 
-These paths are intentionally ignored. A fresh clone recreates them from the
-committed scripts and declarations.
+```text
+Go up 3 m, face east, wait 5 seconds, then land.
+```
 
-## Common Failure Checks
+You should see one line starting with `→` for each step, such as `→ takeoff {...}`, and then a summary with the
+outcome. The outcome is `completed` only if the model reported every step as done.
 
-- A GUI launch requires `DISPLAY` or Wayland/X11 access.
-- TCP 5760 and UDP 9002 must be free before launch.
-- A rejected scenario intentionally exits before starting Gazebo or arming.
-- Do not start a second launcher while one owns the ports.
-- If a run is interrupted, allow the launcher to clean up before retrying.
+To fly with a cloud model instead, set three variables and drop `--runtime local`
+(see [Model setup](MODEL-SETUP.md)).
 
-For scenario behavior and pass criteria, continue with
-[`SIMULATION-OPERATIONS.md`](SIMULATION-OPERATIONS.md).
+## 6. Stop
+
+1. Type `/quit` in terminal 3. If the drone is flying, it returns home and lands first.
+2. Press Ctrl+C in terminal 2, then terminal 1.
+
+Never kill single processes by hand. Each launcher cleans up what it started.
+
+## What gets created
+
+| Path | Contents |
+| --- | --- |
+| `.venv/` | Python packages |
+| `third_party/` | ArduPilot, Gazebo plugin, llama.cpp |
+| `build/` | Compiled code |
+| `~/models/` | Model files and their lists |
+| `logs/episodes/` | One folder per flight: the full record |
+| `logs/simulation/` | Simulator logs and the active session file |
+
+The folders inside the repository are ignored by Git.
+
+## What has not been checked
+
+The install steps above were read from the scripts. They were not replayed from start to finish on a fresh machine
+for this guide. GitHub's automatic checks do replay the `dev` profile on a clean Ubuntu 24.04 machine.
+
+Next: [Mission guide](MISSION-GUIDE.md), [Running the simulators](SIMULATION-OPERATIONS.md),
+[Troubleshooting](TROUBLESHOOTING.md).

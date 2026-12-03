@@ -1,7 +1,7 @@
 # AirSim Simulation Track
 
-Status: V2 Phase-1 feasibility implementation complete; experimental and
-simulation-only. Gazebo Harmonic remains the promotion baseline.
+Status: working, experimental and simulation-only. AI missions fly in the
+AirVLN cities; recent results are in [project status](../reference/PROJECT-STATUS.md). Gazebo Harmonic remains the promotion baseline.
 
 For the exact custom-drone completion boundary, including what has run versus
 what remains before a windy Gazebo-equivalent mission can be claimed, see
@@ -16,7 +16,7 @@ second vehicle-control route.
 
 ```text
                          control path (unchanged)
-DCM -> Guardrails -> Mission Executor -> Drone API -> MAVLink -> ArduPilot SITL
+DCM -> Drone API -> Guardrails -> Mission Executor -> MAVLink -> ArduPilot SITL
                                                                    ^
                                                                    |
                                           AirSim physics/sensors ---+
@@ -97,12 +97,12 @@ overrides upstream ComputerVision/SimpleFlight examples with the reviewed
 LiDAR are timestamped API sensors, and ArduPilot SITL remains the only flight
 controller. No AirSim movement or pose RPC is available to the DCM.
 
-No city-scene landmark catalog or waypoint file is added to an LLM prompt.
-The planner sees the world for the first time through live sensors. A prompt
-such as “check the building” can request current-camera VLM inspection, but
-“fly to the building” asks for explicit local coordinates before any flight.
-Qwen2-VL supplies qualitative current-camera descriptions and YOLO11n supplies
-supported object detections. Both are read-only perception tools.
+No city-scene landmark catalog is added to an LLM prompt. Waypoints are used
+only if the operator sets `ICARUS_WAYPOINTS_FILE`. The model sees the world
+through live sensors. It can search for an object, such as a house, with the
+vision model (VLM). The flight tools then measure it with LiDAR and depth before
+flying to or around it. YOLO supplies counts of its fixed kinds of object. The
+VLM and YOLO give evidence only; they cannot fly the drone.
 
 AirVLN scenes are visually rich research worlds, not deterministic crowd
 fixtures. A detector may report zero, but that is an observation rather than a
@@ -182,11 +182,10 @@ ArduPilot/RPC/sensor stack. The default command remains off-screen and
 Unreal viewport: it displays the vehicle's RGB capture beside a false-color
 depth product, at the sensor resolutions selected for autonomy throughput.
 
-`--scene <id>` selects another installed AirVLN scene, but it does not expose
-scene semantics to either LLM. Prompt-driven visual-target flight remains
-unavailable until live camera/depth localization can produce reviewed 3-D
-coordinates; current-camera inspection and explicit-coordinate flight remain
-separate capabilities.
+`--scene <id>` selects another installed AirVLN scene. It does not tell the
+model what is in the scene. Flying to or around an object the camera can see
+works in scene 6: 3 of 3 house orbits completed on 2026-11-06
+([audit](../research/AUDIT-2026-11-06.md)). Other scenes have no recent results.
 
 ## Verified 2026-09-23
 

@@ -11,16 +11,16 @@ instead, chosen by environment variables (base URL, key, model), so that:
 
 - the drone does not need GPU compute, which matters for Phase 2 on a commercial drone;
 - larger hosted models can be used than a 6 GB laptop GPU holds;
-- the operator's Sarvam credits (and free tiers such as Groq) pay for inference.
+- the operator's Provider A credits (and free tiers such as Provider B) pay for inference.
 
-Second, measure whether Jev (TypeSafe AI's hosted typed-decision model) makes decisions faster or better.
+Second, measure whether Jev (a hosted typed-decision model) makes decisions faster or better.
 
 Third (Phase 2), fly the same architecture on a commercial drone, with Icarus on a ground laptop.
 
 ## Goals
 
 1. One config switch selects `cloud` or `local` for the mission model and the camera model. Cloud is the default.
-2. Any OpenAI-compatible provider works by setting `ICARUS_LLM_BASE_URL`, `ICARUS_LLM_API_KEY` and
+2. Any chat-completions-compatible provider works by setting `ICARUS_LLM_BASE_URL`, `ICARUS_LLM_API_KEY` and
    `ICARUS_LLM_MODEL` (and the `ICARUS_VLM_*` equivalents, which default to the LLM values).
 3. Cloud missions are no less correct than local ones on the existing Gazebo and AirSim mission suites, and
    their decision latency is measured and recorded the same way.
@@ -46,7 +46,7 @@ Third (Phase 2), fly the same architecture on a commercial drone, with Icarus on
 
 ## Constraints found in the code and the providers
 
-- **Mission model**: `LlamaCppRuntime.decide` already POSTs OpenAI-style `/v1/chat/completions` with `tools`,
+- **Mission model**: `LlamaCppRuntime.decide` already POSTs chat-completions-style `/v1/chat/completions` with `tools`,
   `tool_choice: "required"` and `parallel_tool_calls`. The loop needs `decide(messages, tools, concise=False)`,
   `last_stats`, `stop()`, optional `warm(tools)` and `vision()`, and two exception types
   (`ContextBudgetExceeded`, `IncompleteModelResponse`). llama-only fields (`cache_prompt`, `id_slot`,
@@ -64,11 +64,11 @@ Third (Phase 2), fly the same architecture on a commercial drone, with Icarus on
 - **Failure handling**: any model error ends the mission with a Hold (`fly.py`, `hold_on_error`). There is no
   retry, so a 429 rate limit ends a mission today. The 60 s decision deadline (`deadline_ms`) stays.
 - **Provider limits**: each decision sends about 8,400 prompt tokens (the fixed tool catalogue is about 6,800).
-  Groq's free tier allows on the order of 8k-70k tokens per minute per model, which is one to eight decisions a
-  minute, and its free models may not accept images. Sarvam Token Factory (`https://api.sarvam.ai/v2`) is
-  OpenAI-compatible, supports tool calling and structured output on every model, and lists image input on
-  Gemma 4 31B and GLM-5.3 Flash. So Sarvam is the planned flight provider; Groq is a text-only test target.
-- **Jev**: hosted only, `POST https://api.typesafe.ai/v1/systemone`, questions of type choice / score / noul
+  Provider B's free tier allows on the order of 8k-70k tokens per minute per model, which is one to eight decisions a
+  minute, and its free models may not accept images. Provider A  is
+  chat-completions-compatible, supports tool calling and structured output on every model, and lists image input on
+  Gemma 4 31B and GLM-5.3 Flash. So Provider A is the planned flight provider; Provider B is a text-only test target.
+- **Jev**: hosted only, `POST <decision-model endpoint>`, questions of type choice / score / noul
   (and an experimental box), image input experimental behind a header, claimed about 100 ms from US West.
   Signups were paused on 2026-09-22. It is the same question model Laya implements; Laya's zero-shot image
   answers were unusable on our frames (`docs/research/LAYA-FINDINGS.md`).
@@ -84,7 +84,7 @@ Third (Phase 2), fly the same architecture on a commercial drone, with Icarus on
 2. **Cloud only, delete the local path.** Less code, but no offline flight, no baseline and a large deletion
    that would have to be undone if a provider fails.
 3. **A gateway library (LiteLLM or similar) in front of every provider.** Adds a dependency and a layer for
-   something the OpenAI wire format already gives us; no feature here needs it.
+   something the chat-completions wire format already gives us; no feature here needs it.
 
 The operator stated the provider choice is just environment variables; approach 1 was my pick, taken because the
 operator did not answer the fallback question and the plan had to move. Reversing it later means deleting the
@@ -106,12 +106,12 @@ local runtime, which stays easy.
 
 ### `CloudRuntime` (`python/model_runtime/cloud.py`)
 
-- `decide(messages, tools, concise=False)`: one OpenAI chat-completions call with `tools`, `tool_choice:
+- `decide(messages, tools, concise=False)`: one chat-completions call with `tools`, `tool_choice:
   "required"`, `temperature: 0`, `max_tokens`. `parallel_tool_calls` is not sent: the loop executes only the
   first call, and some providers reject the field.
   Runs on a worker thread joined at the deadline, as today.
 - Error mapping: context-length errors become `ContextBudgetExceeded` (so the loop drops the oldest exchange);
-  `finish_reason == "length"` and tool-format failures (e.g. Groq `tool_use_failed`) become
+  `finish_reason == "length"` and tool-format failures (e.g. Provider B `tool_use_failed`) become
   `IncompleteModelResponse`; HTTP 429/5xx and network errors retry with backoff (honouring `Retry-After`) up to
   `max_retries`, but never past the deadline; anything else raises, and the loop holds the drone.
 - `last_stats`: `tokens_prefilled`, `tokens_cached` (from `usage.prompt_tokens_details.cached_tokens` when
@@ -170,13 +170,13 @@ Decision point: the drone. What each answer implies:
 
 ## Left to the builder
 
-- Exact provider model ids, by running `check_cloud_provider.py` on Sarvam and Groq.
+- Exact provider model ids, by running `check_cloud_provider.py` on Provider A and Provider B.
 - Retry counts and backoff within the deadline.
 - JPEG size and quality, chosen from the accuracy check on labelled frames.
 
 ## Calls I made (operator to check)
 
 - Cloud is the default; local stays as the offline fallback.
-- Sarvam is the planned flight provider, Groq a text-only test target, because of free-tier token limits.
+- Provider A is the planned flight provider, Provider B a text-only test target, because of free-tier token limits.
 - Jev is tested offline first and never chooses flight actions.
 - The branch builds on the unmerged `feat/laya-decision-speed`.

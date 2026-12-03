@@ -10,7 +10,7 @@
 # interrupted run can simply be started again.
 #
 # Assumes sudo has already been authenticated in this terminal.
-# Rationale for the selected artifacts: docs/architecture/DCM-MODEL-SELECTION.md
+# Rationale for the selected artifacts: docs/archive/architecture/DCM-MODEL-SELECTION.md
 
 set -uo pipefail
 

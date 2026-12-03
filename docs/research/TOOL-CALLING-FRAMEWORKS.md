@@ -147,7 +147,7 @@ Concrete recipe if you run it (time-box: one day):
   dispatch; results are "bounded, and appended back to provider history". The text parser crate
   `zeroclaw-tool-call-parser/src/lib.rs` is ~209 KB of heuristics for `<tool_call>`, JSON, markdown and
   GLM-style envelopes.
-- Local models: Ollama and "any OpenAI-compatible endpoint" with fallback chains and routing; no
+- Local models: Ollama and any chat-completions-compatible endpoint with fallback chains and routing; no
   llama.cpp-specific code, no prompt-cache, slot, grammar or checkpoint handling, no hybrid-model
   awareness. Its loop is a plain ReAct loop over a streaming provider.
 

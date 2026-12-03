@@ -2,11 +2,11 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Mission decisions and camera questions go to any OpenAI-compatible hosted API chosen by environment variables, with the local llama.cpp model kept as an offline fallback, and a measured verdict on Jev.
+**Goal:** Mission decisions and camera questions go to any chat-completions-compatible hosted API chosen by environment variables, with the local llama.cpp model kept as an offline fallback, and a measured verdict on Jev.
 
 **Architecture:** A new `CloudRuntime` and `CloudVision` in `python/model_runtime/cloud.py` implement the same duck-typed interface the mission loop already uses for `LlamaCppRuntime` and `ResidentVision`. `dcm-fly --runtime cloud|local` picks one (default `cloud`). Nothing in `python/dcm/fly.py` or the C++ stack changes behaviour.
 
-**Tech Stack:** Python 3 stdlib `urllib` (as `llama_runtime.py` uses), Pillow 12.3 (already in `.venv`), pytest, OpenAI chat-completions wire format.
+**Tech Stack:** Python 3 stdlib `urllib` (as `llama_runtime.py` uses), Pillow 12.3 (already in `.venv`), pytest, chat-completions wire format.
 
 **Spec:** `docs/superpowers/specs/2026-11-18-cloud-decision-api-design.md`
 
@@ -61,9 +61,9 @@
 ```python
 def test_reads_env_and_defaults_vision_to_llm(tmp_path):
     s = CloudSettings.from_manifest(manifest(tmp_path), environ={
-        "ICARUS_LLM_BASE_URL": "https://api.sarvam.ai/v2", "ICARUS_LLM_API_KEY": "sk-secret",
+        "ICARUS_LLM_BASE_URL": "https://api.example.com/v2", "ICARUS_LLM_API_KEY": "sk-secret",
         "ICARUS_LLM_MODEL": "gemma4"})
-    assert (s.vision_base_url, s.vision_api_key, s.vision_model) == ("https://api.sarvam.ai/v2", "sk-secret", "gemma4")
+    assert (s.vision_base_url, s.vision_api_key, s.vision_model) == ("https://api.example.com/v2", "sk-secret", "gemma4")
     assert s.deadline_ms == 60000 and s.context_length == 16384 and s.max_retries == 3
     assert s.vision["grounding_format"] == "json_norm1000_xyxy"
 
@@ -76,7 +76,7 @@ def test_missing_key_names_the_variable(tmp_path):
 def test_key_never_appears_in_repr_or_record(tmp_path):
     s = settings_with_key("sk-secret")
     assert "sk-secret" not in repr(s) and "sk-secret" not in json.dumps(s.as_record())
-    assert s.as_record()["provider_host"] == "api.sarvam.ai"
+    assert s.as_record()["provider_host"] == "api.example.com"
 
 def test_deadline_override(tmp_path):
     assert settings(tmp_path, deadline_ms=5000).deadline_ms == 5000
@@ -126,7 +126,7 @@ git commit -m "Read cloud model settings from the manifest and environment, neve
 - [ ] **Step 1: Write the failing tests** (patch `python.model_runtime.cloud.urllib.request.urlopen`):
 
 ```python
-def test_request_body_is_plain_openai(fake_http):
+def test_request_body_is_plain_chat_completions(fake_http):
     rt = CloudRuntime(settings()); rt.decide([{"role": "user", "content": "go"}], TOOLS)
     body = fake_http.last_json
     assert body["model"] == "gemma4" and body["tool_choice"] == "required" and body["temperature"] == 0
@@ -140,7 +140,7 @@ def test_returns_message_and_stats(fake_http):  # usage.prompt_tokens 8400, cach
     assert msg["tool_calls"][0]["function"]["name"] == "takeoff"
     assert rt.last_stats == {"tokens_prompt": 8400, "tokens_cached": 8000, "tokens_prefilled": 400,
                              "tokens_predicted": 90, "predicted_per_second": 300.0, "retries": 0,
-                             "provider_host": "api.sarvam.ai", "model": "gemma4"}
+                             "provider_host": "api.example.com", "model": "gemma4"}
 
 def test_context_overflow_becomes_context_budget_exceeded(fake_http):  # 400 body contains "context_length_exceeded"
 def test_length_finish_and_tool_use_failed_become_incomplete(fake_http):  # finish_reason "length"; 400 "tool_use_failed"
@@ -150,7 +150,7 @@ def test_retry_after_past_deadline_raises_deadline_without_sleeping(fake_http, f
 def test_auth_error_raises_runtimeerror_without_key(fake_http):  # 401 -> RuntimeError; "sk-secret" not in str(error)
 def test_stop_abandons_inflight_and_discards_late_reply(slow_http):
     # decide on a thread; stop() returns in < 0.2 s; decide raises DeadlineExceeded or InterruptedError; no message returned
-def test_start_unreachable_names_host_and_local_fallback(fake_http):  # URLError -> "api.sarvam.ai" and "--runtime local" in message
+def test_start_unreachable_names_host_and_local_fallback(fake_http):  # URLError -> "api.example.com" and "--runtime local" in message
 def test_content_only_reply_is_returned_without_tool_calls(fake_http)  # fly.py turns it into awaiting_user
 ```
 
@@ -255,7 +255,7 @@ def test_cloud_without_key_exits_naming_variable(monkeypatch, capsys):
     with pytest.raises(SystemExit): fly_cli.build_runtime(fly_cli.parse_args([]))
     assert "ICARUS_LLM_API_KEY" in capsys.readouterr().err
 
-def test_cloud_banner_shows_host_and_model_not_key(monkeypatch, capsys)  # "api.sarvam.ai" and "gemma4" printed, "sk-secret" absent
+def test_cloud_banner_shows_host_and_model_not_key(monkeypatch, capsys)  # "api.example.com" and "gemma4" printed, "sk-secret" absent
 ```
 
 - [ ] **Step 2: Run to verify they fail**
@@ -315,11 +315,11 @@ git commit -m "Add a provider check and cloud replay of recorded decisions"
 
 ### Task 6: Provider acceptance and sim comparison (needs keys)
 
-No code unless a check fails. Needs `ICARUS_LLM_*` set for Sarvam (and a Groq key for the text-only check). Laptop on AC power.
+No code unless a check fails. Needs `ICARUS_LLM_*` set for Provider A (and a Provider B key for the text-only check). Laptop on AC power.
 
-- [ ] **Step 1: Run the provider check on Sarvam with a vision model**
+- [ ] **Step 1: Run the provider check on Provider A with a vision model**
 
-Run: `ICARUS_LLM_BASE_URL=https://api.sarvam.ai/v2 ICARUS_LLM_MODEL=<gemma4 id from the Sarvam models page> .venv/bin/python scripts/autonomy/check_cloud_provider.py`
+Run: `ICARUS_LLM_BASE_URL=https://api.example.com/v2 ICARUS_LLM_MODEL=<gemma4 id from the Provider A models page> .venv/bin/python scripts/autonomy/check_cloud_provider.py`
 Expected: four `PASS` lines. If the catalogue is rejected for `oneOf`/`const`, stop and report the provider error before changing schemas.
 
 - [ ] **Step 2: Check box convention.** Run `scripts/autonomy/check_cloud_provider.py` with `ICARUS_VLM_GROUNDING_FORMAT=json_pixel_xyxy` as well; keep whichever format puts the box on the labelled object, and set it in the manifest.
@@ -338,7 +338,7 @@ git commit -m "Record cloud provider checks, replay agreement and sim flights"
 
 ---
 
-### Task 7: Jev offline benchmark (only with `TYPESAFE_API_KEY`)
+### Task 7: Jev offline benchmark (only with `DECISION_MODEL_API_KEY`)
 
 **Files:**
 - Create: `scripts/autonomy/bench_jev.py`
@@ -346,7 +346,7 @@ git commit -m "Record cloud provider checks, replay agreement and sim flights"
 
 **Interfaces:**
 - Consumes: `docs/research/vision-bench/labels.json` (24 labelled frames), recorded `agent_decision` events in `logs/episodes/`, `CloudVision` (Task 3) for the comparison column.
-- Produces: `bench_jev.py --frames --decisions --out output/jev-bench-YYYYMMDD/` writing `results.json` and printing a table: per question (building, person, car) accuracy, false positives, `review` count (noul/choice probability between 0.3 and 0.7), median latency from this laptop, for Jev and for the cloud VLM; for decisions, Jev `choice` over tool names vs the recorded tool. Exits 2 with "TYPESAFE_API_KEY not set; Jev benchmark blocked" when no key.
+- Produces: `bench_jev.py --frames --decisions --out output/jev-bench-YYYYMMDD/` writing `results.json` and printing a table: per question (building, person, car) accuracy, false positives, `review` count (noul/choice probability between 0.3 and 0.7), median latency from this laptop, for Jev and for the cloud VLM; for decisions, Jev `choice` over tool names vs the recorded tool. Exits 2 with "DECISION_MODEL_API_KEY not set; Jev benchmark blocked" when no key.
 
 - [ ] **Step 1: Write the failing tests** for the pure parts:
 
@@ -364,7 +364,7 @@ def test_uncertain_band_is_review_not_yes():
 def test_missing_key_exits_blocked(monkeypatch)
 ```
 
-- [ ] **Step 2: Run to verify they fail**, **implement** (POST `https://api.typesafe.ai/v1/systemone`, `Authorization: Bearer`, header `TypeSafe-Danger-Zone-Images: true` for image requests), **run tests and the suite**.
+- [ ] **Step 2: Run to verify they fail**, **implement** (POST `<decision-model endpoint>`, `Authorization: Bearer`, header `<experimental-image-header>: true` for image requests), **run tests and the suite**.
 
 - [ ] **Step 3: Run the benchmark** and add a "Jev" section to `docs/research/CLOUD-API-RESULTS.md` with the table and a verdict. Gate for Task 8: Jev visual accuracy at least the cloud VLM's, zero false positives, `review` under 50 %.
 
@@ -405,9 +405,9 @@ Blocked on choosing the drone. When it is chosen, write a new spec and plan cove
 ## Timeline and process (Phase 1)
 
 Reference design: Aerial Claw (`_reference/AerialClaw`). Its live model path (`llm_client.py`) is an
-OpenAI-compatible client chosen by `LLM_BASE_URL` / `LLM_API_KEY` / `LLM_MODEL`, with `VLM_*` falling back to the
-`LLM_*` values. Its `AnthropicClient` in `llm/base_client.py` is defined but not used. This plan follows the same
-pattern with `ICARUS_*` names; Claude can be reached the same way through Anthropic's OpenAI-compatible endpoint,
+chat-completions-compatible client chosen by `LLM_BASE_URL` / `LLM_API_KEY` / `LLM_MODEL`, with `VLM_*` falling back to the
+`LLM_*` values. Its second, vendor-specific client in `llm/base_client.py` is defined but not used. This plan follows the same
+pattern with `ICARUS_*` names; other services can be reached the same way,
 checked with `check_cloud_provider.py` like any other provider.
 
 | Days (working) | Work | Done when |

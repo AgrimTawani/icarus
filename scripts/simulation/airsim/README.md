@@ -115,12 +115,12 @@ the remaining cross-simulator promotion boundary.
 
 ## Prompt-driven city mission
 
-The realistic launcher records the scene ID, asset source, license, settings
-digest and reviewed landmark reference in the active session. With the Drone
-API running, `dcm-fly --profile edge-vision` can use those committed local-NED
-waypoints, inspect one live RGB frame with SmolVLM and count visible people
-with YOLO. The image models remain evidence-only: every arm, takeoff, goto,
-hold and land still passes through Icarus guardrails, MAVLink and ArduPilot.
+The realistic launcher records the scene ID, asset source, license and settings
+digest in the active session. With the Drone API running, `dcm-fly` uses the
+cloud model by default; `dcm-fly --runtime local` uses the local one. The model
+can search for objects with the camera, measure them with LiDAR and depth, fly
+around them, and count with YOLO. It gets no scene landmarks. Every flight
+action still passes through Icarus guardrails, MAVLink and ArduPilot.
 
 AirVLN cities are visually rich but are not deterministic people-count test
 fixtures. A valid result may therefore be zero visible people. Use the Gazebo

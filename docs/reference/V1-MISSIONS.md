@@ -2,8 +2,9 @@
 
 ## Scope
 
-These are the frozen Phase 0 missions. They exercise the deterministic Drone
-API and safety layer before an LLM is allowed to control the simulated vehicle.
+These are the project's first (Phase 0) test missions, kept unchanged. They test
+the Drone API and safety layer without an AI model. AI-directed simulated
+missions now exist too: see the [mission guide](../guides/MISSION-GUIDE.md).
 All position tolerances are measured from simulator ground truth as well as the
 vehicle estimate.
 

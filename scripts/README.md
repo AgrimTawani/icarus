@@ -12,7 +12,7 @@ operator command used by prior acceptance evidence.
 | DCM/evaluation | `python/dcm/` with root wrappers | `dcm-fly`, `observe-dcm`, `evaluate-dcm`, `compare-dcm`, `build-dcm-feedback`, `evaluate-dcm-v2-promotion` |
 | Perception | `python/perception/` with root wrappers | `detect-image`, `detect-edge-image`, `assess-landing-zone` |
 | Data/evidence | `python/dataset_tools/` with root wrappers | `replay-episode`, `export-candidates`, `phase12-campaign` |
-| Setup/build | root `scripts/` and `scripts/lib/` | `bootstrap`, `check-workspace`, `generate-proto`, model setup commands |
+| Setup/build | root `scripts/` and `scripts/lib/` | `bootstrap`, `check-workspace`, `check-docs`, `generate-proto`, model setup commands |
 
 Do not remove a legacy wrapper until repository search, documentation migration
 and an explicit deprecation release establish that no automated workflow calls
@@ -21,7 +21,7 @@ not maintained scripts.
 
 Gazebo sensor integration is owned by `simulation/autopilot_sensor_bridge.py`
 and the Gazebo-only `simulation/parameters/gazebo_sensors.parm` defaults (at
-repository root). `simulation/test_autopilot_sensors.py --fly --faults
+repository root). `scripts/simulation/test_autopilot_sensors.py --fly --faults
 --proximity-stop`, run with the ArduPilot venv after `start-sim --profile
 edge-vision`, tests the three autopilot sensor inputs in a real simulated
 flight. See `docs/simulation/GAZEBO-HARDWARE-FIDELITY.md`; this does not change

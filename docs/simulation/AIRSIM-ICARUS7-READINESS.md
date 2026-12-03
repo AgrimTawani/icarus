@@ -11,8 +11,8 @@ source-built Unreal Engine 4.27, cooked into the Blocks environment, spawned,
 and flown** (SimpleFlight takeoff/hover, ground contact, camera imagery; see
 `docs/simulation/images/icarus7-blocks-*.png`), and later the same day it
 **held altitude under ArduCopter SITL** (GUIDED takeoff to 5 m: peak 5.5 m,
-steady 5.00 m at 20 % throttle, land, disarm; see
-`icarus7-arducopter-hover.png`). What is still missing for the
+steady 5.00 m at 20 % throttle, land, disarm; recorded as numbers, with no
+image kept). What is still missing for the
 custom drone is a *realistic* world: the downloaded AirVLN cities are packaged
 executables, and a compiled executable cannot take a new native pawn, so the
 Icarus7 currently flies only in Blocks.
