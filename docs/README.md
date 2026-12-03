@@ -9,14 +9,6 @@ New here? Read these in order:
 
 Don't know a word? Check the [glossary](reference/GLOSSARY.md).
 
-```mermaid
-flowchart LR
-    S["New to Icarus"] --> A["Understand it<br/>Architecture"]
-    S --> R["Run it<br/>Guides"]
-    S --> L["Look something up<br/>Reference"]
-    S --> E["See the evidence<br/>Research"]
-```
-
 ## Understand it
 
 | Page | What it explains |

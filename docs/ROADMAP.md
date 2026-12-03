@@ -3,16 +3,6 @@
 What comes next, as of 2026-12-03. There are no dates. An item is done only when its test passes.
 Where things stand now: [Project status](reference/PROJECT-STATUS.md).
 
-```mermaid
-flowchart LR
-  N["Now: simulation works"] --> H["Hosted service test"]
-  N --> L["Licence and detector"]
-  N --> S["Surveys go around obstacles"]
-  H --> P["Later: physical drone"]
-  L --> P
-  S --> P
-```
-
 ## Next
 
 ### 1. Test with a real hosted AI service

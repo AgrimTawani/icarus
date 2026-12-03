@@ -2,18 +2,6 @@
 
 Where everything is. "Not in Git" means it is made on your computer.
 
-```mermaid
-flowchart TD
-  S["scripts: commands"] --> P["python/dcm: mission loop"]
-  P --> R["python/model_runtime: cloud model"]
-  P --> V["python/perception: camera models"]
-  P --> X["proto: messages"]
-  X --> C["cpp: Drone API"]
-  C --> Q["perception: LiDAR, obstacle map"]
-  C --> A["ArduPilot SITL"]
-  A --> G["simulation: worlds and drone"]
-```
-
 ## Top level
 
 | Path | Contents |

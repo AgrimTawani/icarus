@@ -15,13 +15,13 @@ SITL means "software in the loop": the real autopilot program runs on your compu
 
 **Plug the laptop in first.** On battery, flights fail for reasons that have nothing to do with the code.
 
-```mermaid
-flowchart TD
-  T1["Terminal 1: simulator"] --> T2["Terminal 2: Drone API"]
-  T2 --> T3["Terminal 3: dcm-fly or run-mission"]
-  T1 --> V["Optional: camera viewer"]
-  T1 --> C["Or: manual-control, without terminals 2 and 3"]
-```
+Start each one only after the one before it is ready:
+
+1. **Terminal 1:** the simulator.
+2. **Terminal 2:** the Drone API.
+3. **Terminal 3:** `dcm-fly` or `run-mission`.
+
+You can open the camera viewer once terminal 1 is ready. To fly by hand, use `manual-control` instead of terminals 2 and 3.
 
 Only one program may control the drone. Use `dcm-fly`, `run-mission` **or** `manual-control`.
 

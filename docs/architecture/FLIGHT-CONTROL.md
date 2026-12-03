@@ -23,37 +23,11 @@ ArduCopter 4.8.0-dev, revision `14c871f2`, recorded in
 
 ## Who does what
 
-```mermaid
-flowchart TD
-  act["Accepted action"] --> ex["Icarus: mission executor"]
-  ex --> gw["Icarus: MAVLink gateway"]
-  gw -->|"mode and target"| pos["ArduPilot: position loop"]
-  pos --> vel["ArduPilot: velocity and acceleration loop"]
-  vel --> att["ArduPilot: attitude loop"]
-  att --> rate["ArduPilot: rate loop"]
-  rate --> mix["ArduPilot: motor mixer"]
-  mix --> mot["Simulated motors"]
-  mot --> body["Simulated aircraft"]
-  body -->|sensors| ekf["ArduPilot: EKF"]
-  ekf --> pos
-  ekf -->|telemetry| gw
-```
+![From an accepted action to the motors and back](../assets/diagrams/control-chain.png)
 
 ## ArduPilot's job: the nested loops
 
 Each loop gives the next one its target. Inner loops react fastest.
-
-```mermaid
-flowchart LR
-  subgraph outer["Position: where?"]
-    subgraph mid["Velocity: how fast?"]
-      subgraph inner["Attitude: what tilt?"]
-        rate["Rate: how fast to rotate?"]
-      end
-    end
-  end
-  rate --> mixer["Mixer: share between 4 motors"]
-```
 
 | Loop | Question | Output |
 | --- | --- | --- |
@@ -84,24 +58,7 @@ a 30 degree maximum lean and a quad-X frame.
 
 Code: [action_executor.cpp](../../cpp/mission_executor/action_executor.cpp).
 
-```mermaid
-sequenceDiagram
-  participant E as Executor
-  participant G as Gateway
-  participant A as ArduPilot
-  E->>G: GUIDED mode
-  G->>A: SET_MODE, wait for heartbeat
-  E->>G: current position as first target
-  G->>A: position target (no movement)
-  E->>G: speed
-  G->>A: DO_CHANGE_SPEED, wait for ACK
-  E->>E: plan around obstacles
-  E->>G: each path corner
-  G->>A: position target
-  loop about every 50 ms
-    E->>E: check state, lease, clearance, arrival
-  end
-```
+![The steps of one go-to action](../assets/diagrams/goto-steps.png)
 
 ### Takeoff
 1. Set GUIDED.
@@ -244,15 +201,7 @@ fusion.
 
 ## Gazebo motor path
 
-```mermaid
-flowchart LR
-  ap["ArduPilot SITL"] -->|"UDP 9002, motor outputs"| plug["ArduPilot Gazebo plugin"]
-  plug -->|"0 to 1 per motor"| bridge["MotorBridge"]
-  bridge -->|"rotor speed"| model["Gazebo motor model"]
-  model -->|"thrust and torque"| body["Simulated aircraft"]
-  body -->|"IMU and pose"| plug
-  plug -->|"sensor state"| ap
-```
+![How motor commands move the aircraft in Gazebo](../assets/diagrams/gazebo-motors.png)
 
 [MotorBridge](../../simulation/plugins/MotorBridge.cc) does three things:
 

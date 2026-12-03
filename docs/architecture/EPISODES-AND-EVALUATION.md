@@ -8,18 +8,7 @@ Related: [data policy](../archive/architecture/DATA-AND-EVALUATION.md), [researc
 
 ## How it works
 
-```mermaid
-flowchart LR
-    M["Mission client<br/>connects"] --> R["Episode recorder"]
-    S["Drone state and<br/>perception samples"] --> R
-    D["Model decisions"] --> R
-    A["Commands, replies,<br/>safety checks"] --> R
-    R --> E["events.jsonl"]
-    E -->|"session ends"| SEAL["Seal: hashes,<br/>manifest, read-only"]
-    SEAL --> REP["Strict replay"]
-    SEAL --> LAT["Latency report"]
-    SEAL --> DEC["Decision replay"]
-```
+![How a mission is recorded, sealed and replayed](../assets/diagrams/episode-recording.png)
 
 The recorder sits inside the mission client, so `dcm-fly` and the scripted missions all produce episodes. Code: [episode.py](../../python/dataset_tools/episode.py).
 
@@ -185,15 +174,7 @@ These checks have passed only against a local stand-in server. See the [cloud re
 
 ## How results are judged
 
-```mermaid
-flowchart TD
-    C["Model says: finish(completed)"] --> Q{"Did the latest call of<br/>each tool succeed?"}
-    Q -->|"yes"| O["Outcome: completed"]
-    Q -->|"no"| B["Sent back once with<br/>the failed steps listed"]
-    B --> N["Model answers again"]
-    N -->|"incomplete"| I["Outcome: incomplete"]
-    N -->|"completed again"| F["Delivered, marked with<br/>unresolved_failures"]
-```
+![How a claim of success is checked](../assets/diagrams/finish-check.png)
 
 The finish check compares the claim with the tool results. Repeats refused because the goal already holds do not count as failures. Code: [fly.py](../../python/dcm/fly.py).
 

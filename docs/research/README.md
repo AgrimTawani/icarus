@@ -28,13 +28,7 @@ Tools are explained in [Episodes and evaluation](../architecture/EPISODES-AND-EV
 
 ## Finding 1: decisions got much faster
 
-```mermaid
-xychart-beta
-    title "Median decision time (seconds)"
-    x-axis ["October 2026", "After changes"]
-    y-axis "Seconds" 0 --> 16
-    bar [14.9, 2]
-```
+![Median decision time fell from 14.9 s to about 2 s; model time for the same five requests fell from 346 s to 65 s](../assets/diagrams/decision-speed.png)
 
 *Before: 14.9 s (the goal note says 184 decisions in 30 episodes). After: about 2 s; run medians were 1.1 to 2.9 s in the final flights on 2026-11-06. The missions were not identical, so this compares two periods.*
 
@@ -46,15 +40,7 @@ The model was re-reading its whole prompt at each step. About 6,800 of 8,000 to 
 | Let the running model answer picture questions | Next decision about 1.7 s, no reload | Recorded missions |
 | Warm up with the real tool list | First decision about 8 s to 1-3 s | Recorded missions |
 
-Five AirSim missions with the same words:
-
-```mermaid
-xychart-beta
-    title "Total model time, same five AirSim requests (seconds)"
-    x-axis ["Before", "After"]
-    y-axis "Seconds" 0 --> 360
-    bar [346, 65]
-```
+The right-hand bars show five AirSim missions with the same words.
 
 *346 s to 65 s, down 81 %. Each request is one flight per side, except the house survey. The car request took a different path and found no cars, so it is faster but worse.*
 

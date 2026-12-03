@@ -11,15 +11,7 @@ You will set up three things:
 | Drone API | A C++ service. It checks every flight command against safety rules before ArduPilot gets it. |
 | DCM | The Decision and Control Model. It reads your mission, asks an AI model for one step at a time, and sends that step to the Drone API. |
 
-```mermaid
-flowchart LR
-  P["You type a mission"] --> D["dcm-fly (DCM)"]
-  D --> M["AI model: local or cloud"]
-  M --> D
-  D --> A["Drone API and safety checks"]
-  A --> S["ArduPilot SITL"]
-  S --> G["Gazebo or AirSim"]
-```
+![How the parts connect](../assets/diagrams/system.png)
 
 ## 1. Check your computer
 

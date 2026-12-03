@@ -28,16 +28,7 @@ This is a design rule, not a lock. Another program that can reach ArduPilot coul
 commands. The manual-control script uses the same TCP endpoint and needs to be used instead of the
 Drone API, not beside it. The Gazebo sensor bridge uses a separate link for sensor input only.
 
-```mermaid
-flowchart LR
-  exec["Mission executor"] --> gw["MAVLink gateway"]
-  sup["Safety supervisor"] --> gw
-  gw -->|"TCP 5760"| ap["ArduPilot SITL"]
-  ap -->|telemetry| gw
-  gw --> state["State engine"]
-  gw --> events["Event stream"]
-  sensors["Gazebo sensor bridge"] -->|"UDP 14562, sensor data only"| ap
-```
+![Every command to ArduPilot goes through one gateway](../assets/diagrams/one-gateway.png)
 
 ## Connection
 
@@ -152,23 +143,7 @@ An acknowledgement only means "I will try". Success always comes from later meas
 in a mode nobody here asked for, older waits stop with "superseded". This stops a late route step from
 overwriting a newer brake.
 
-```mermaid
-sequenceDiagram
-  participant E as Executor
-  participant G as Gateway
-  participant A as ArduPilot
-  E->>G: SetMode(GUIDED)
-  G->>A: SET_MODE
-  A-->>G: HEARTBEAT shows GUIDED
-  G-->>E: confirmed
-  E->>G: SetGroundSpeed(3 m/s)
-  G->>A: DO_CHANGE_SPEED
-  A-->>G: COMMAND_ACK
-  G-->>E: accepted
-  E->>G: GotoLocal(target)
-  G->>A: SET_POSITION_TARGET_LOCAL_NED
-  Note over E,A: no reply, so watch position
-```
+![Which commands get a reply](../assets/diagrams/mavlink-replies.png)
 
 ## When the link fails
 

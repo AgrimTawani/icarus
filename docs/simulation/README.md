@@ -47,17 +47,7 @@ Leave out `--runtime local` to use the cloud, which is the default. Add `--gui` 
 
 ### What connects to what
 
-```mermaid
-flowchart LR
-    DCM["DCM<br/>Python"] -->|"gRPC 50051"| API["Drone API"]
-    API -->|"MAVLink TCP 5760"| SITL["ArduPilot SITL"]
-    SITL <-->|"JSON physics<br/>UDP 9002"| GZ["Gazebo"]
-    GZ -->|"sensor topics"| BR["Sensor bridge"]
-    BR -->|"MAVLink UDP 14562"| SITL
-    GZ -->|"LiDAR topic"| API
-    GZ -->|"camera and depth topics"| DCM
-    GZ -->|"video UDP 5600, 5601"| VIEW["Video viewer"]
-```
+![What connects to what in Gazebo](../assets/diagrams/gazebo-connections.png)
 
 gRPC is the message system between the DCM and the Drone API. MAVLink is the message language used by ArduPilot.
 
@@ -162,15 +152,7 @@ Other starts:
 
 ### What connects to what
 
-```mermaid
-flowchart LR
-    DCM["DCM<br/>Python"] -->|"gRPC 50051"| API["Drone API"]
-    API -->|"MAVLink TCP 5760"| SITL["ArduPilot SITL"]
-    SITL <-->|"UDP 9002, 9003"| AS["AirSim<br/>Unreal world"]
-    AS -->|"RPC 41451<br/>LiDAR"| BR["Sensor bridge<br/>read only"]
-    BR -->|"UDP 41452"| API
-    AS -->|"RPC 41451<br/>pictures and depth"| DCM
-```
+![What connects to what in AirSim](../assets/diagrams/airsim-connections.png)
 
 | Port | Type | Purpose |
 | --- | --- | --- |

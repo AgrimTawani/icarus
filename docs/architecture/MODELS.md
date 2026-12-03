@@ -19,18 +19,7 @@ Related: [DCM](DCM.md) (how decisions are used), [Perception](PERCEPTION.md) (ho
 
 ## 1. How the models fit together
 
-```mermaid
-flowchart TB
-    M["Mission loop<br/>fly.py"] -->|"conversation + tools"| R["Runtime<br/>local or cloud"]
-    R -->|"one tool call"| M
-    M -->|"camera tool"| C["Camera tools"]
-    C -->|"image + question"| V["Camera model<br/>local or cloud"]
-    C -->|"image"| Y["YOLO detector<br/>always local"]
-    V -->|"answer or box"| C
-    Y -->|"counts"| C
-    C -->|"evidence"| M
-    M -->|"checked tool call"| D["Drone API<br/>safety checks"]
-```
+![What each AI model does](../assets/diagrams/model-roles.png)
 
 Two rules hold for every model:
 
@@ -56,18 +45,7 @@ telling you to use `--runtime local`. If the cloud fails in flight, the mission 
 The flag picks both models together. The two may use different hosts (see section 4), but there is no setting for
 "local decisions, cloud camera" or the reverse.
 
-```mermaid
-flowchart TD
-    A["dcm-fly --runtime"] --> B{"cloud or local?"}
-    B -->|cloud| C{"Settings present<br/>and valid?"}
-    C -->|no| X["Exit 1<br/>suggest --runtime local"]
-    C -->|yes| D{"Service reachable,<br/>key accepted?"}
-    D -->|no| X
-    D -->|yes| E["Connect to drone"]
-    B -->|local| E
-    E --> F["Take control lease,<br/>load YOLO, prepare model"]
-    F --> G["Ready for missions"]
-```
+![How Icarus picks local or cloud](../assets/diagrams/local-or-cloud.png)
 
 The cloud check happens **before** the drone is connected or control is taken. The local model starts after.
 
@@ -161,13 +139,9 @@ Source: [decision-speed results](../research/LAYA-DECISION-SPEED-RESULTS.md). Mo
 
 The decision model matters most, so it gets the GPU first.
 
-```mermaid
-flowchart TD
-    A["Start: model + projector on GPU"] --> B{"Did every model layer<br/>fit on the GPU?"}
-    B -->|yes| C["Keep it<br/>up to 1024 image tokens"]
-    B -->|no| D["Restart: projector on CPU"]
-    D --> E["256 image tokens,<br/>lower CPU priority (nice 10)"]
-```
+1. Icarus starts with the model and the projector on the GPU.
+2. If every model layer fits, it stays there and uses up to 1024 image tokens.
+3. If not, the server restarts with the projector on the CPU. It then uses 256 image tokens and a lower CPU priority (nice 10).
 
 The server's own report ("offloaded N/M layers") decides. The lower CPU priority protects the sensor programs: without
 it, two AirSim surveys aborted because sensor data went stale.
@@ -238,20 +212,7 @@ Only the LLM host is checked. The camera host is first contacted when the first 
 The request contains: model name, messages, tools, `tool_choice: "required"`, temperature 0, and a limit of 768 tokens.
 It has no llama.cpp-only fields, so any compatible service can read it.
 
-```mermaid
-sequenceDiagram
-    participant L as Mission loop
-    participant W as Worker thread
-    participant S as Hosted service
-    L->>W: start, with a 60 s deadline
-    W->>S: POST /chat/completions
-    S-->>W: 429 or 5xx
-    Note over W: wait Retry-After,<br/>else 1, 2, 4 s
-    W->>S: POST again (up to 3 retries)
-    S-->>W: reply with tool call
-    W-->>L: message
-    Note over L,W: Deadline or operator stop:<br/>loop leaves at once,<br/>late reply is dropped
-```
+![One cloud decision, with a retry](../assets/diagrams/cloud-decision.png)
 
 A wait that would pass the deadline is not taken; the call fails straight away.
 
@@ -290,15 +251,7 @@ is sent inside the request as text (base64). A damaged image is refused before a
 
 **Answer format.** Icarus asks for a fixed JSON shape (JSON is a simple text format for data):
 
-```mermaid
-flowchart TD
-    A["Ask with a strict JSON schema"] --> B{"HTTP 400?"}
-    B -->|no| C["Use answer"]
-    B -->|yes| D["Ask again: plain JSON mode,<br/>schema written in the prompt"]
-    D --> E{"Worked?"}
-    E -->|yes| F["Remember for this session"]
-    E -->|no| G["Question fails<br/>nothing remembered"]
-```
+![What happens when a service refuses the strict answer format](../assets/diagrams/cloud-camera-answer.png)
 
 Only the loose mode can return the wrong shape. Icarus checks every answer in both modes, and treats a malformed
 yes/no answer as "unknown", never as "no".

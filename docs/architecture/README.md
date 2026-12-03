@@ -9,20 +9,9 @@ back". An AI model chooses each step. Ordinary, testable code checks every step 
 
 Read from top to bottom. A command only moves down through every layer; measurements move back up.
 
-```mermaid
-flowchart TB
-    O["Operator<br/>types a mission"] --> D["DCM<br/>decides the next step"]
-    D -->|"checked tool call (gRPC)"| A["Drone API<br/>lease + guardrails"]
-    A --> E["Mission executor<br/>+ local planner"]
-    E --> G["MAVLink gateway"]
-    S["Safety supervisor"] -->|"brake / return / land"| G
-    G -->|"MAVLink"| P["ArduPilot<br/>flight control"]
-    P --> M["Simulated motors"]
-    X["Simulated sensors"] --> P
-    X -->|"LiDAR"| A
-    X -->|"camera images"| D
-    AI["AI models<br/>local or cloud"] <-->|"HTTP"| D
-```
+![The layers from operator to motors](../assets/diagrams/layers.png)
+
+*Solid grey: commands. Green: measurements. Dashed red: a stop or a refusal. Dashed grey: a reply. All diagrams use these colours.*
 
 | Layer | In one sentence |
 |---|---|
@@ -40,35 +29,7 @@ state).
 
 "Take off, find a building, orbit it, return":
 
-```mermaid
-sequenceDiagram
-    actor O as Operator
-    participant D as DCM
-    participant L as Decision model
-    participant V as Camera model
-    participant A as Drone API
-    participant P as ArduPilot
-    O->>D: mission
-    D->>L: mission + state + tools
-    L-->>D: takeoff
-    D->>A: Takeoff
-    A->>P: checked, then flown
-    P-->>D: reached altitude (via Drone API)
-    D->>L: what next?
-    L-->>D: search_for_object
-    loop turn and look
-        D->>V: is there a building?
-        V-->>D: yes or no
-        D->>A: Yaw, if no
-    end
-    D->>L: found at heading 330
-    L-->>D: orbit the building
-    Note over D,A: measure it with LiDAR first
-    D->>A: Orbit
-    A->>P: flown, watched for obstacles
-    L-->>D: return_home, then finish
-    D-->>O: measured result
-```
+![One mission step by step](../assets/diagrams/one-mission.png)
 
 A recorded run of this mission is in [DCM, section 11](DCM.md#11-a-real-example).
 
@@ -96,28 +57,7 @@ obstacle distance, return home at 30 % battery, land at 20 %. See [Safety](SAFET
 
 ## 4. What runs where
 
-```mermaid
-flowchart LR
-    subgraph PY["dcm-fly (Python process)"]
-        D["DCM loop"]
-        Y["YOLO detector"]
-        REC["Episode recorder"]
-    end
-    subgraph CPP["icarus-drone-api (C++ process)"]
-        A["All Drone API parts<br/>+ MAVLink gateway"]
-    end
-    LS["llama-server<br/>(local mode only)"]
-    CL["Hosted service<br/>(cloud mode only)"]
-    AP["ArduPilot SITL"]
-    SIM["Gazebo or AirSim"]
-    D -->|"gRPC 50051"| A
-    D -->|"HTTP, free port"| LS
-    D -->|"HTTPS"| CL
-    A -->|"MAVLink TCP 5760"| AP
-    AP <-->|"UDP 9002 / 9003"| SIM
-    SIM -->|"LiDAR"| A
-    SIM -->|"images"| D
-```
+![Which program runs each part, and how they connect](../assets/diagrams/processes.png)
 
 SITL means "software in the loop": the real ArduPilot code, running on a computer instead of on a drone.
 

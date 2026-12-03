@@ -25,23 +25,7 @@ Everything described here is simulation only. Nothing is approved for real fligh
 
 ## What is inside
 
-```mermaid
-flowchart TD
-  client["Python client (DCM)"] -->|gRPC| server["Service layer"]
-  server --> auth["Authority manager"]
-  server --> exec["Mission executor"]
-  exec --> guard["Guardrails"]
-  exec --> store["Action store"]
-  exec --> plan["Local planner"]
-  exec --> gw["MAVLink gateway"]
-  sup["Safety supervisor"] --> gw
-  gw --> state["State engine"]
-  state --> exec
-  state --> sup
-  percep["Perception engine (LiDAR)"] --> exec
-  percep --> sup
-  gw <-->|TCP| ap["ArduPilot"]
-```
+![The parts inside the Drone API](../assets/diagrams/drone-api-inside.png)
 
 | Part | Job | Source |
 | --- | --- | --- |
@@ -118,29 +102,7 @@ takes over.
 - If renewal fails for a temporary network reason, the client retries only while the lease is still
   valid. It never grabs control again by itself.
 
-```mermaid
-sequenceDiagram
-  participant C as Python client
-  participant S as Drone API
-  participant A as Authority manager
-  participant E as Executor
-  C->>S: Connect(client_id)
-  S-->>C: session_id
-  C->>S: AcquireControl(role, 30000 ms)
-  S->>A: check priority
-  A-->>C: lease_id and expiry time
-  loop every 3 s
-    C->>S: RenewControl(lease_id)
-    S-->>C: new expiry time
-  end
-  C->>S: Takeoff(context with session and lease)
-  S->>E: submit
-  E->>A: is this lease valid?
-  E-->>C: receipt (accepted or rejected)
-  C->>S: WatchActionStatus(action_id)
-  S-->>C: executing, then final state
-  C->>S: ReleaseControl, CloseSession
-```
+![How a client gets, renews and gives up control](../assets/diagrams/control-lease.png)
 
 A different session can take control only with a **higher** priority role. The same session may
 acquire again at any time.
@@ -189,19 +151,7 @@ existing action instead of flying twice.
 
 ## Life of an action
 
-```mermaid
-stateDiagram-v2
-  [*] --> ACTION_STATE_REJECTED: guardrails say no
-  [*] --> ACTION_STATE_ACCEPTED: guardrails say yes
-  ACTION_STATE_ACCEPTED --> ACTION_STATE_EXECUTING: worker starts it
-  ACTION_STATE_ACCEPTED --> ACTION_STATE_CANCELLED: cancelled first
-  ACTION_STATE_EXECUTING --> ACTION_STATE_SUCCEEDED: measured completion
-  ACTION_STATE_EXECUTING --> ACTION_STATE_CANCELLED: CancelAction
-  ACTION_STATE_EXECUTING --> ACTION_STATE_TIMED_OUT: too slow
-  ACTION_STATE_EXECUTING --> ACTION_STATE_FAILED: command failed
-  ACTION_STATE_EXECUTING --> ACTION_STATE_PREEMPTED: control lost
-  ACTION_STATE_EXECUTING --> ACTION_STATE_ABORTED_BY_SAFETY: safety rule
-```
+![Every state an action can be in](../assets/diagrams/action-states.png)
 
 The last six names and `REJECTED` are final. A final state never changes. `ACTION_STATE_QUEUED` and
 `ACTION_STATE_VALIDATING` exist in the proto and are allowed by the store, but current code never
@@ -330,16 +280,6 @@ The client is `MissionClient` in [run_mission.py](../../scripts/autonomy/run_mis
 7. The C++ method wraps it in one `ActionCommand`, checks the session, and submits it.
 8. `wait_action()` follows the status stream. If the stream breaks, it asks for the true status. If
    the action is still running it cancels it and confirms the end before any new command.
-
-```mermaid
-flowchart LR
-  py["Python method"] --> stub["Generated stub"]
-  stub --> wire["gRPC message on port 50051"]
-  wire --> svc["C++ service method"]
-  svc --> cmd["ActionCommand"]
-  cmd --> sub["Executor: validate and store"]
-  sub --> rec["Receipt back to Python"]
-```
 
 ## Limits
 

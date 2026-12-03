@@ -37,18 +37,7 @@ The landing depth sensor is a stand-in that exists only in Gazebo. The planned r
 
 ## Three kinds of "seeing"
 
-```mermaid
-flowchart TD
-    CAM["Camera picture"] --> YOLO["YOLO detector<br/>always local"]
-    CAM --> VLM["VLM<br/>local or cloud"]
-    LID["LiDAR scan"] --> MAP["Obstacle map<br/>C++"]
-    YOLO --> MODEL["Decision model<br/>chooses the next tool"]
-    VLM --> MODEL
-    VLM -->|"which part of the picture"| LOC["Target measurement"]
-    MAP -->|"distance and shape"| LOC
-    LOC --> FLY["Target flight:<br/>approach, orbit, overfly"]
-    MAP --> SAFE["Planner and safety stops"]
-```
+![Three ways of seeing and what each can do](../assets/diagrams/three-ways-of-seeing.png)
 
 | | YOLO detection | VLM question | LiDAR measurement |
 | --- | --- | --- | --- |
@@ -103,18 +92,7 @@ The Drone API groups LiDAR points into objects called clusters. Each cluster has
 
 ## From picture to measured target
 
-```mermaid
-flowchart TD
-    A["1. Record drone pose,<br/>picture, depth, LiDAR"] --> B["2. Ask VLM:<br/>is it here, and where?"]
-    B -->|"not seen"| X["Not found.<br/>No target flight"]
-    B -->|"box in picture"| C["3. Project LiDAR clusters<br/>into the picture"]
-    C --> D{"4. Does a cluster<br/>match the box?"}
-    D -->|"no"| R["Turn to centre it or<br/>step closer, up to 5 tries"]
-    R --> A
-    D -->|"yes"| E["5. Measure distance,<br/>outline, height"]
-    E --> F["6. Register target<br/>with an ID"]
-    F --> G["7. Fly using the ID"]
-```
+![From a picture to a measured target](../assets/diagrams/picture-to-target.png)
 
 1. The pose (position and angle) is read before the picture is taken. The LiDAR and depth data follow right after.
 2. The VLM returns a box. The box is converted to the original picture's pixels.
@@ -150,17 +128,7 @@ It keeps only the latest scan, and makes two products from it:
 
 A cluster needs at least 3 points. The grid cell is 0.5 m. The cluster list does not control safety stops.
 
-```mermaid
-flowchart LR
-    S["LiDAR scan"] --> M["Obstacle map<br/>expires after 750 ms"]
-    M --> P["Planner<br/>keeps 2.5 m"]
-    M --> L["Live check<br/>floor 2.0 m"]
-    M --> Q["Safety supervisor<br/>stop at 2.5 m in front"]
-    P -->|"no path"| B["BRAKE"]
-    L -->|"too close now, or<br/>could not stop in time"| B
-    Q --> B
-    M -->|"data too old"| B
-```
+![What makes the drone brake near an obstacle](../assets/diagrams/clearance.png)
 
 BRAKE is an ArduPilot mode that stops the drone. Values come from the [safety policy](../../config/safety/v1.yaml).
 

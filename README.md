@@ -39,18 +39,7 @@ It can:
 
 ## How it works
 
-```mermaid
-flowchart TB
-    U["You<br/>type a mission"] --> D["DCM<br/>picks and checks one step"]
-    D <--> AI["AI models<br/>local or cloud"]
-    D -->|"one typed request"| A["Drone API<br/>safety checks and path planning"]
-    A -->|"approved command"| G["MAVLink gateway<br/>translates for the autopilot"]
-    G --> P["ArduPilot<br/>keeps the drone stable"]
-    P --> M["Motors<br/>simulated"]
-    M --> S["Sensors<br/>simulated"]
-    S -->|"position, LiDAR"| A
-    S -->|"camera"| D
-```
+![How Icarus works: you, the DCM, the Drone API, the MAVLink gateway and ArduPilot in one loop](docs/assets/diagrams/system.png)
 
 Each step is one loop:
 
@@ -85,27 +74,7 @@ Three rules shape the design:
 
 ### From words to motors
 
-```mermaid
-sequenceDiagram
-    actor You
-    participant DCM
-    participant AI as AI model
-    participant API as Drone API
-    participant GW as MAVLink gateway
-    participant AP as ArduPilot
-    You->>DCM: "Circle the building"
-    DCM->>AI: mission, state, list of tools
-    AI-->>DCM: orbit(building, 5 m)
-    DCM->>DCM: check the request, measure the building
-    DCM->>API: Orbit request
-    API->>API: safety checks
-    API->>GW: flight targets
-    GW->>AP: MAVLink commands
-    AP->>AP: drive the motors
-    AP-->>API: position and status
-    API-->>DCM: result with measured error
-    DCM->>AI: what really happened
-```
+![Twelve steps from a typed mission to the motors and back](docs/assets/diagrams/words-to-motors.png)
 
 ## Local and cloud AI
 
@@ -130,15 +99,7 @@ Object detection with YOLO always runs on your computer.
 
 ## Safety
 
-```mermaid
-flowchart LR
-    R["AI request"] --> V["Is it a valid tool call?"] --> L["Is this client in control?"] --> G["Is it within limits?"] --> C["Is the path clear?<br/>(most moves, rechecked in flight)"] --> F["Fly"]
-    V -.->|"no"| X["Refused"]
-    L -.->|"no"| X
-    G -.->|"no"| X
-    C -.->|"no"| X
-    W["Safety supervisor"] -.->|"can brake, return home or land"| F
-```
+![Four checks an AI request must pass before the drone flies](docs/assets/diagrams/safety-checks.png)
 
 Takeoff, landing and return home have no path check. Stored routes and latitude/longitude targets are watched in flight but not planned around obstacles.
 

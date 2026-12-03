@@ -22,16 +22,14 @@ Main source: [fly.py](../../python/dcm/fly.py). Start here for the rest: [system
 
 Source: [fly_cli.py](../../python/dcm/fly_cli.py), run by [dcm-fly](../../scripts/dcm-fly).
 
-```mermaid
-flowchart TD
-    A["Read settings,<br/>pick local or cloud"] --> B["Cloud only: check host and key"]
-    B --> C["Connect to Drone API<br/>127.0.0.1:50051"]
-    C --> D["Check required capabilities,<br/>start recording"]
-    D --> E["Take the control lease,<br/>renew every 3 s"]
-    E --> F["Load the YOLO detector"]
-    F --> G["Start or warm the model"]
-    G --> H["Wait for a mission"]
-```
+1. Read the settings and pick local or cloud.
+2. Cloud only: check the service address and key.
+3. Connect to the Drone API at `127.0.0.1:50051`.
+4. Check required capabilities and start recording.
+5. Take the control lease and renew it every 3 s.
+6. Load the YOLO detector.
+7. Start or warm up the model.
+8. Wait for a mission.
 
 The **control lease** is permission to command the drone, for a limited time. A background thread renews it, so a slow
 model does not lose it. If the whole program dies, the lease runs out and the Drone API takes over
@@ -53,25 +51,7 @@ With `--mission`, the exit code is 0 only if the mission completed, else 2.
 
 ## 2. The decision loop
 
-```mermaid
-sequenceDiagram
-    participant L as Loop
-    participant D as Drone API
-    participant M as Model
-    participant T as Tool executor
-    loop until finish or a stop condition
-        L->>D: read state, health, perception
-        L->>L: add vehicle-state line
-        L->>M: conversation + fixed tool list
-        M-->>L: one tool call
-        L->>L: check name and values
-        L->>T: run it
-        T->>D: guarded action, wait until it ends
-        D-->>T: final status
-        T-->>L: result (the receipt)
-        L->>L: add short result to conversation
-    end
-```
+![One pass of the decision loop](../assets/diagrams/decision-loop.png)
 
 ### Step 1: capture context
 
@@ -222,14 +202,7 @@ Source: [viewpoint_gate.py](../../python/dcm/viewpoint_gate.py).
 The camera model may say "yes, a building", while measurement finds nothing. Looking again from the same spot cannot
 settle that. So the gate blocks it:
 
-```mermaid
-stateDiagram-v2
-    [*] --> Open
-    Open --> SaidYes: camera says found
-    SaidYes --> Open: not found, or drone moved
-    SaidYes --> Blocked: measurement finds nothing
-    Blocked --> Open: a move succeeds
-```
+![When the same-view gate opens and closes](../assets/diagrams/same-view-gate.png)
 
 While blocked, `inspect_scene`, `localize_target` and any `visible_object` destination return `VIEWPOINT_REQUIRED` and
 do nothing. The message suggests a turn, a question or finishing as incomplete. The gate never chooses the move itself.

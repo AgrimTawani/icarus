@@ -24,13 +24,11 @@ is a short note explaining a design choice.
 
 ## Order of authority
 
-```mermaid
-flowchart TD
-  ap["1. ArduPilot: stability and its own failsafes"] --> sup["2. Safety supervisor"]
-  sup --> guard["3. Guardrails and executor checks"]
-  guard --> op["4. Operator safety words"]
-  op --> dcm["5. Model: suggests actions"]
-```
+1. **ArduPilot:** stability and its own emergency actions.
+2. **Safety supervisor.**
+3. **Guardrails and executor checks.**
+4. **Operator safety words.**
+5. **The AI model:** it only suggests actions.
 
 Higher layers can overrule lower ones.
 
@@ -110,23 +108,7 @@ The supervisor wakes every 100 ms. It takes the **first** matching row.
 It ends any unfinished action when it responds. It commands a mode once when the response **changes**,
 not repeatedly.
 
-```mermaid
-flowchart TD
-  start["Every 100 ms, if armed"] --> stale{"Link or state bad?"}
-  stale -->|yes| hold["BRAKE, then RTL after 5 s"]
-  stale -->|no| lease{"Lease valid?"}
-  lease -->|no| hold
-  lease -->|yes| eyes{"LiDAR fresh and path ahead safe?"}
-  eyes -->|no| brake["BRAKE"]
-  eyes -->|yes| batt{"Battery?"}
-  batt -->|"unknown"| brake
-  batt -->|"20% or less"| land["LAND"]
-  batt -->|"30% or less"| rtl["RTL"]
-  batt -->|"fine"| fence{"Home known and inside fence?"}
-  fence -->|"home unknown"| brake
-  fence -->|"outside"| rtl
-  fence -->|"yes"| ok["No action"]
-```
+![What the safety supervisor checks, in order](../assets/diagrams/supervisor.png)
 
 ### ArduPilot's own failsafes
 
@@ -156,18 +138,7 @@ page. The first two AirSim entries follow from ArduPilot defaults, where both ar
 | **Drone API process** | Guardrails, executor and supervisor all stop. ArduPilot continues its last mode until its heartbeat failsafe. Gazebo: LAND after 5 s. AirSim: no project failsafe |
 | **Whole computer** | In simulation everything is on one computer, so this cannot be tested as a real case |
 
-```mermaid
-sequenceDiagram
-  participant D as DCM
-  participant S as Supervisor
-  participant A as ArduPilot
-  D->>D: program crashes
-  Note over S: lease runs out (at most 30 s later)
-  S->>A: BRAKE
-  Note over S: 5 s pass
-  S->>A: RTL
-  A->>A: flies home and lands
-```
+![What happens if the DCM crashes](../assets/diagrams/program-crash.png)
 
 ## What the model may and may not do
 
