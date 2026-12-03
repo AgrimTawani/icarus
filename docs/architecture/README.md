@@ -1,7 +1,8 @@
 # Icarus architecture: the whole system on one page
 
 Icarus is voice first. A person speaks a mission in plain words, such as "take off, find a building, fly around it and come
-back". An AI model chooses each step. Ordinary, testable code checks every step and can always say no.
+back". An AI model chooses each step from what it sees and measures. The software turns
+that step into flight, then shows the model what happened.
 
 **Simulation only.** Icarus flies in two simulators, Gazebo and AirSim. Nothing is approved for real flight.
 

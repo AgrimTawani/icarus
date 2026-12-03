@@ -22,6 +22,13 @@ is a short note explaining a design choice.
 | EKF | Extended Kalman filter: ArduPilot's combined position estimate |
 | LiDAR | Laser distance sensor |
 
+## What a request must pass
+
+![Four checks an AI request must pass before the drone flies](../assets/diagrams/safety-checks.png)
+
+Takeoff, landing and return home have no path check. Stored routes and latitude/longitude targets are watched in flight but not
+planned around obstacles.
+
 ## Order of authority
 
 1. **ArduPilot:** stability and its own emergency actions.

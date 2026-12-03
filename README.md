@@ -1,14 +1,17 @@
-# Icarus
+<h1 align="center">Icarus</h1>
 
-**Fly a drone with your voice, with safety checks the AI cannot skip.**
+<p align="center"><strong>Say it. The drone flies it.</strong></p>
 
-![CI](https://github.com/AgrimTawani/icarus/actions/workflows/ci.yml/badge.svg)
-![Status: simulation only](https://img.shields.io/badge/status-simulation%20only-blue)
-![AI: local or cloud](https://img.shields.io/badge/AI-local%20or%20cloud-5a4fcf)
-![Flight control: ArduPilot](https://img.shields.io/badge/flight%20control-ArduPilot-2d7d46)
-![Simulators: Gazebo and AirSim](https://img.shields.io/badge/simulators-Gazebo%20%7C%20AirSim-b35900)
+<p align="center">
+  <img src="https://github.com/AgrimTawani/icarus/actions/workflows/ci.yml/badge.svg" alt="CI" />
+  <img src="https://img.shields.io/badge/input-voice%20first-0f766e" alt="Input: voice first" />
+  <img src="https://img.shields.io/badge/AI-local%20or%20cloud-5a4fcf" alt="AI: local or cloud" />
+  <img src="https://img.shields.io/badge/flight%20control-ArduPilot-2d7d46" alt="Flight control: ArduPilot" />
+  <img src="https://img.shields.io/badge/simulators-Gazebo%20%7C%20AirSim-b35900" alt="Simulators: Gazebo and AirSim" />
+  <img src="https://img.shields.io/badge/status-simulation%20only-blue" alt="Status: simulation only" />
+</p>
 
-You say what you want in everyday words. An AI model picks one step at a time. Ordinary code checks each step before the drone moves, and can refuse it.
+<p align="center">Icarus is a voice-first AI pilot. Tell it what you want in everyday words.<br />It looks around, finds things, measures them, and works out how to fly the mission one step at a time.</p>
 
 <p align="center">
   <img src="docs/assets/media/airsim-house-orbit.gif" alt="Forward camera view from a simulated drone circling a house" width="640" />
@@ -20,22 +23,23 @@ You say what you want in everyday words. An AI model picks one step at a time. O
 
 ## Contents
 
-[What it does](#what-it-does) · [How it works](#how-it-works) · [The main parts](#the-main-parts) · [Local and cloud AI](#local-and-cloud-ai) · [Safety](#safety) · [See it fly](#see-it-fly) · [Quick start](#quick-start) · [Status](#status) · [Research](#research) · [Documentation](#documentation)
+[What it does](#what-it-does) · [How it works](#how-it-works) · [The main parts](#the-main-parts) · [Local and cloud AI](#local-and-cloud-ai) · [See it fly](#see-it-fly) · [Quick start](#quick-start) · [Status](#status) · [Research](#research) · [Documentation](#documentation)
 
 ## What it does
 
-Icarus is voice first. Say a mission like this:
+Say a mission like this:
 
 > *"Go up to about 5 meters, look around until you find a building, fly around it once keeping the camera pointed at it, and come back and land."*
 
-It can:
+No flight plan. No waypoints. No joystick. Icarus can:
 
-- **Fly:** take off, move, turn, hold, follow a route, return home and land.
+- **Understand:** turn one spoken sentence into a whole mission.
 - **Look:** search for an object, answer questions about the view, and count objects.
-- **Measure:** find how far away an object is with LiDAR, a laser distance sensor.
-- **Act on what it finds:** approach, circle or fly over the measured object.
-- **Ask:** stop and ask you when the mission is unclear.
-- **Report honestly:** check a claim of success against what the tools really returned.
+- **Measure:** use LiDAR, a laser distance sensor, to find how far away something is.
+- **Act:** approach, circle or fly over what it found.
+- **Adapt:** choose each step from what just happened.
+- **Ask:** check with you when the mission is unclear.
+- **Report:** tell you what it measured and what it could not finish.
 
 ## How it works
 
@@ -43,19 +47,18 @@ It can:
 
 Each step is one loop:
 
-1. **Read** the drone's current state.
-2. **Ask** the AI model for one action.
-3. **Check** that the action is valid.
-4. **Run** it through the Drone API.
-5. **Tell** the model what really happened, then repeat.
+1. **Look** at the drone's current state.
+2. **Think:** the AI model picks one action.
+3. **Fly** that action.
+4. **Update:** the model sees what really happened, then picks again.
 
-Three rules shape the design:
+Three ideas shape the design:
 
-| Rule | Why |
+| Idea | What it gives you |
 | --- | --- |
-| **The AI suggests; code decides.** | A wrong answer should be refused before it reaches the motors. |
-| **Seeing is not measuring.** | The AI may say "I see a house", but the drone approaches, circles or flies over that house only after LiDAR has measured it. It may turn or take short, checked steps to get a measurement. |
-| **One step at a time.** | The next choice uses what just happened, not a guess made before takeoff. |
+| **Decide as you go** | The next step uses what just happened, so a mission can change course in the air. |
+| **See, then measure** | The AI spots an object and LiDAR measures it. The drone then flies to a real position, not a guess. |
+| **Big actions, simple choices** | The AI picks actions like "search" or "orbit". The software handles the flying inside them. |
 
 [Read the full architecture →](docs/architecture/README.md)
 
@@ -63,10 +66,10 @@ Three rules shape the design:
 
 | Part | What it does | Learn more |
 | --- | --- | --- |
-| **DCM** (Decision and Control Model) | Runs the mission: gathers state, asks the AI for a step, checks it and records the result | [DCM](docs/architecture/DCM.md) |
+| **DCM** (Decision and Control Model) | Runs the mission: gathers state, asks the AI for a step, runs it and records the result | [DCM](docs/architecture/DCM.md) |
 | **AI models** | One picks actions. One answers questions about camera images. A detector counts common objects. | [Models](docs/architecture/MODELS.md) |
 | **Perception** | Turns "I see it" into a measured position | [Perception](docs/architecture/PERCEPTION.md) |
-| **Drone API** | The single door to the drone. It checks, plans, runs and cancels every action. | [Drone API](docs/architecture/DRONE-API.md) |
+| **Drone API** | Turns one action into a planned flight, and runs or cancels it | [Drone API](docs/architecture/DRONE-API.md) |
 | **MAVLink gateway** | Turns approved actions into MAVLink, the message language drones use | [MAVLink gateway](docs/architecture/MAVLINK-GATEWAY.md) |
 | **Final drone controls** | ArduPilot turns targets into motor speeds, many times a second | [Flight control](docs/architecture/FLIGHT-CONTROL.md) |
 | **Safety supervisor** | Watches whenever the motors are armed, and can brake, return home or land | [Safety](docs/architecture/SAFETY.md) |
@@ -78,7 +81,7 @@ Three rules shape the design:
 
 ## Local and cloud AI
 
-**Icarus supports both.** Pick one with a single flag. The tools and safety checks stay the same.
+**Icarus supports both.** Pick one with a single flag. Everything else stays the same.
 
 | | Local | Cloud |
 | --- | --- | --- |
@@ -96,16 +99,6 @@ Object detection with YOLO always runs on your computer.
 > **Not tested yet:** a real hosted service.
 
 [Set up a model →](docs/guides/MODEL-SETUP.md) · [How models are used →](docs/architecture/MODELS.md)
-
-## Safety
-
-![Four checks an AI request must pass before the drone flies](docs/assets/diagrams/safety-checks.png)
-
-Takeoff, landing and return home have no path check. Stored routes and latitude/longitude targets are watched in flight but not planned around obstacles.
-
-The AI cannot drive motors, send raw MAVLink or run commands on your computer.
-
-These checks have known gaps, listed on the [safety page](docs/architecture/SAFETY.md). Read it before relying on any of them.
 
 ## See it fly
 
@@ -180,13 +173,17 @@ Never save a key in a file that gets committed.
 
 [Detailed status →](docs/reference/PROJECT-STATUS.md) · [Roadmap →](docs/ROADMAP.md)
 
+## Safety
+
+Safety is built in underneath. Set rules can refuse a request or stop the drone, and the AI cannot control the motors directly. The rules have known gaps, so read the [safety page](docs/architecture/SAFETY.md) first.
+
 ## Research
 
 | Question | What we found |
 | --- | --- |
 | Why were decisions slow? | The model reread its long tool list each time. Reusing it cut the typical decision from 14.9 s to about 2 s. |
 | Does faster AI make missions much faster? | No. In one set of 13 flights, decisions took 7% of the time. Most of the rest was flying. |
-| Can a small AI model be trusted alone? | No. Tiny changes in its input can change its choice, so code checks every step. |
+| Is a small AI model steady? | Not always. Tiny changes in its input can change its choice. |
 
 Most missions were flown once, so treat these as examples, not success rates. [Read the research →](docs/research/README.md)
 

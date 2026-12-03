@@ -2,12 +2,12 @@
 
 ## Mission
 
-Build a reusable, safety-bounded autonomy platform for a sensor-rich quadrotor
+Build a reusable, voice-first autonomy platform for a sensor-rich quadrotor
 that can be developed in realistic simulation and transferred to physical
 hardware without rewriting mission logic, model integration, safety policy,
 logging or evaluation.
 
-Icarus should let an operator express an objective in natural language, allow a
+Icarus should let an operator speak an objective in natural language, allow a
 decision-making model (local or cloud) to choose only from approved high-level actions,
 and execute those actions through deterministic software and ArduPilot. The
 system must collect reproducible episodes so different models can be compared
