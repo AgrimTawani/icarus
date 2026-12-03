@@ -1,10 +1,10 @@
 # Tool catalogue
 
-A tool is one thing the AI model may ask for. The model gets exactly these **23 tools**, calls one at a time, and
-sees the result before the next.
+A tool is one thing the AI model may ask for. The harness gives it **23 tools**. The model calls one, sees the result, then
+picks the next.
 
 Source: [`agent_tools.py`](../../python/dcm/agent_tools.py) and [`destinations.py`](../../python/dcm/destinations.py).
-The list below was printed from the code on 2026-12-03 with the default settings and no waypoint file.
+The list is for the default settings with no waypoint file.
 
 ## Rules for every tool
 
@@ -99,7 +99,7 @@ A `finish` that says `completed` while the latest call of some tool failed is se
   (default true), `viewpoints`, `viewpoint_dwell_s`.
 - For `orbit` around an object, the nose always faces it.
 - `standoff_m` is the distance from the object's surface. The default is 5 m.
-- A `target_id` must come from an earlier result. Others are refused.
+- A `target_id` must come from a result in this mission. Others are refused.
 
 ## View
 

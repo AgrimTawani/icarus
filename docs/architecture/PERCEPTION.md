@@ -1,17 +1,14 @@
-# Perception
+# Perception: from pixels to measured targets
 
-Perception is how Icarus finds out what is around the drone. It turns sensor data into facts the rest of the system can use.
+Icarus flies to what it has measured. A model names the object; LiDAR (a sensor that measures distance with laser light)
+and geometry find where it is.
 
-There are two jobs, and they are kept apart:
+- **Understanding**: "Is that a building?" Cameras and AI models answer. They can be wrong.
+- **Measuring**: "How far away is it?" LiDAR and geometry answer. Only measurements may set where the drone flies.
 
-- **Understanding**: "Is that a building?" Cameras and AI models do this. They can be wrong.
-- **Measuring**: "How far away is it?" LiDAR and geometry do this. Only measurements may set where the drone flies.
+Related: [the harness](README.md), [safety](SAFETY.md), [models](MODELS.md), [simulation](../simulation/README.md).
 
-LiDAR is a sensor that measures distance with laser light. Everything on this page has run in simulation only. Nothing here is approved for real flight.
-
-Related pages: [system overview](README.md), [safety](SAFETY.md), [models](MODELS.md), [simulation](../simulation/README.md).
-
-## The main rule
+## The rule: models name, measurements place
 
 An AI model may say *which* object. It may not say *where* the object is.
 
@@ -35,7 +32,7 @@ A depth image stores a distance at each pixel.
 
 The landing depth sensor is a stand-in that exists only in Gazebo. The planned real camera (a Logitech BRIO) has no depth. See the [landing configuration](../../config/perception/landing_zone.json).
 
-## Three kinds of "seeing"
+## Three ways to see
 
 ![Three ways of seeing and what each can do](../assets/diagrams/three-ways-of-seeing.png)
 
@@ -84,7 +81,7 @@ The skill `search_for_object` repeats this question while the drone turns. Its d
 
 ![Seven forward views during a turning search, with the camera model's answers](../assets/media/search-sequence.jpg)
 
-*AirSim city, 24 October 2026: a turning search. The last answer is "yes". Frames were matched by time, so they are not the exact pictures sent to the model. Scene from AerialVLN Simulators v2, CC BY-NC 4.0.*
+*AirSim city: a turning search. The last answer is "yes". Frames were matched by time, so they are not the exact pictures sent to the model. Scene from AerialVLN Simulators v2, CC BY-NC 4.0.*
 
 ### LiDAR measurement
 
@@ -179,7 +176,7 @@ Calibration means knowing each camera's size, view angle and mounting position.
 | Target matching | [target_localization.json](../../config/perception/target_localization.json) | Same file, with the AirSim camera swapped in |
 | Landing depth | [landing_zone.json](../../config/perception/landing_zone.json) | Not available |
 
-Code: [camera_geometry.py](../../python/dcm/camera_geometry.py). An unknown camera gives "unavailable", never a default guess. No real camera has been calibrated.
+Code: [camera_geometry.py](../../python/dcm/camera_geometry.py). An unknown camera gives "unavailable", never a default guess.
 
 Pose and picture are not taken at exactly the same instant. Icarus reads the pose before and after, and reports how far the drone moved between ([capture_pose.py](../../python/perception/capture_pose.py)).
 
@@ -189,7 +186,7 @@ Pictures go into temporary folders and are deleted after use. Episodes keep the 
 
 With a cloud VLM, each picture **does** leave the computer and goes to the configured service. Use a local VLM when that is not acceptable.
 
-## Known limits
+## Design limits
 
 - **Vague answers count as found.** If the VLM writes "possible structure" and `found: true`, search accepts it. The LiDAR check can still stop flight to it. This happened in the [24-frame test](../research/README.md).
 - **Low objects can be missed.** Points more than 0.05 m below the drone are not in the collision slice. Clusters ignore anything under 1 m above ground. The Gazebo LiDAR sees only 7 degrees below level.
@@ -200,5 +197,5 @@ With a cloud VLM, each picture **does** leave the computer and goes to the confi
 - **Depth reaches 10 m** in Gazebo. Beyond that, only LiDAR measures.
 - **One scan, no memory.** The map does not remember obstacles seen earlier.
 - **Cameras do not tilt.** The drone must turn or move to change the view.
-- **No real sensor drivers.** Only the Gazebo and AirSim LiDAR adapters exist. The folders `perception/camera` and `perception/landing_detector` are empty.
-- **No separate observer runs.** `start-autonomy` does not start the old continuous detector, so the multi-second count window has no data. The agent's `detect` tool uses one frame instead.
+- **Two sensor adapters exist:** Gazebo and AirSim LiDAR. The folders `perception/camera` and `perception/landing_detector` are empty.
+- **`detect` reads one frame.** `start-autonomy` starts no continuous detector, so the multi-second count window has no data.

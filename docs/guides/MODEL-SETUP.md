@@ -1,6 +1,8 @@
 # Model setup
 
-Icarus uses three models. This page shows how to set up each one.
+The model is a swappable part of the harness. One flag moves Icarus between a model on your machine and one in the cloud.
+
+Icarus uses three kinds of model:
 
 | Model | Job | Where it runs |
 | --- | --- | --- |
@@ -8,8 +10,8 @@ Icarus uses three models. This page shows how to set up each one.
 | VLM (vision language model) | Answers questions about a camera image | Local or cloud |
 | YOLO | Finds 80 fixed kinds of object, such as people and cars | Always local |
 
-`--runtime cloud` is the default. `--runtime local` works with no internet. The LLM and VLM switch together.
-How it works inside: [Models](../architecture/MODELS.md).
+`--runtime cloud` is the default. `--runtime local` needs no internet and keeps images on your machine. The LLM and VLM switch
+together. How it works inside: [Models](../architecture/MODELS.md).
 
 ## Local model
 
@@ -54,22 +56,21 @@ pass it with `--manifest`.
 2. Change `path`, `sha256`, `family`, `quantization` and the two `mmproj` fields. Get a checksum with `sha256sum FILE`.
 3. Run `./scripts/dcm-fly --runtime local --manifest YOUR_FILE`.
 
-Only the model above has recent flight results.
+The measured [results](../research/EVALUATION.md) use the model above. Test any other one the same way.
 
 ### Camera list
 
 `~/models/edge/MANIFEST.json` lists YOLO and the other camera files. Write it with
 `./scripts/setup-edge-vision-runtime`. Set `EDGE_YOLO_MODEL` to `yolo11n`, `yolo11s`, `yolo11m`, `yolo11l` or `yolo11x`
-to pick a different size. YOLO comes from Ultralytics, which is licensed AGPL-3.0
-(see [Roadmap](../ROADMAP.md)).
+to pick a different size. YOLO comes from Ultralytics under AGPL-3.0
+(see [Third-party](../reference/THIRD-PARTY.md)).
 
 ## Cloud model
 
-Any service works in principle if it offers the standard chat-completions HTTP API with tool calls, and image input for
-the camera questions.
+Use a service with a standard chat-completions HTTP API, tool calls, and image input for the camera questions.
 
-> Tested only against a stand-in server on the same laptop. **Never tested with a real hosted service.** Results:
-> [Cloud API results](../research/CLOUD-API-RESULTS.md).
+Run the check below on your service before you fly. What has been tested so far is on the
+[status page](../reference/PROJECT-STATUS.md).
 
 ### Settings
 
@@ -142,7 +143,7 @@ code is 3. Use `--frames-dir` to point to a copy.
 ./scripts/dcm-fly --runtime local   # local
 ```
 
-There is no automatic fallback. If the cloud settings are missing, `dcm-fly` stops before it touches the drone and
+You choose the model; Icarus does not switch by itself. If the cloud settings are missing, `dcm-fly` stops before it touches the drone and
 exits with code 1. If the connection fails in flight, the mission stops as `incomplete` and the drone is told to hold.
 
 Compare on recorded flights, without a simulator:
@@ -153,7 +154,7 @@ Compare on recorded flights, without a simulator:
 
 This script's default is `local`.
 
-## Older tools
+## Offline tools
 
-`evaluate-dcm` and `observe-dcm` predate the current runtime. They accept `--runtime llama`, not `local` or `cloud`.
-`setup-vision-runtime` installs an older detector that `dcm-fly --profile edge-vision` does not use.
+`evaluate-dcm` and `observe-dcm` use their own flag: `--runtime llama`. `setup-vision-runtime` installs a detector that
+`dcm-fly --profile edge-vision` does not use.

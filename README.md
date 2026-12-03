@@ -1,6 +1,6 @@
 <h1 align="center">Icarus</h1>
 
-<p align="center"><strong>Say it. The drone flies it.</strong></p>
+<p align="center"><strong>The voice-first agentic harness for drones.</strong></p>
 
 <p align="center">
   <img src="https://github.com/AgrimTawani/icarus/actions/workflows/ci.yml/badge.svg" alt="CI" />
@@ -11,7 +11,7 @@
   <img src="https://img.shields.io/badge/status-simulation%20only-blue" alt="Status: simulation only" />
 </p>
 
-<p align="center">Icarus is a voice-first AI pilot. Tell it what you want in everyday words.<br />It looks around, finds things, measures them, and works out how to fly the mission one step at a time.</p>
+<p align="center">Say the mission. An AI agent flies it.<br />Icarus gives an AI model the eyes, tools and controls to fly a drone.</p>
 
 <p align="center">
   <img src="docs/assets/media/airsim-house-orbit.gif" alt="Forward camera view from a simulated drone circling a house" width="640" />
@@ -19,84 +19,74 @@
   <em>AirSim: the drone's camera while it circles a house. Sped up about 12 times.</em>
 </p>
 
-> **Simulation only.** Icarus has never flown a real drone and is not approved to.
+> Flying today in Gazebo and AirSim simulation. See [status](docs/reference/PROJECT-STATUS.md).
 
 ## Contents
 
-[What it does](#what-it-does) · [How it works](#how-it-works) · [The main parts](#the-main-parts) · [Local and cloud AI](#local-and-cloud-ai) · [See it fly](#see-it-fly) · [Quick start](#quick-start) · [Status](#status) · [Research](#research) · [Documentation](#documentation)
+[Why Icarus](#why-icarus) · [What you can say](#what-you-can-say) · [The harness](#the-harness) · [Local and cloud AI](#local-and-cloud-ai) · [See it fly](#see-it-fly) · [Results](#results) · [Quick start](#quick-start) · [Status](#status) · [Documentation](#documentation)
 
-## What it does
+## Why Icarus
 
-Say a mission like this:
+Flying a drone today takes a trained pilot, a flight plan or a fixed script. All three struggle when the situation changes.
+
+AI models can reason, but they can't fly. They have no senses, no controls, and no way to tell whether a step worked.
+
+**Icarus is the missing layer.** It turns a spoken order into a mission, and an AI model into a pilot.
+
+## What you can say
 
 > *"Go up to about 5 meters, look around until you find a building, fly around it once keeping the camera pointed at it, and come back and land."*
 
-No flight plan. No waypoints. No joystick. Icarus can:
+> *"Fly up to 30 meters and count how many houses there are in the 60 by 60 meter area in front of you, then land back home."*
 
-- **Understand:** turn one spoken sentence into a whole mission.
-- **Look:** search for an object, answer questions about the view, and count objects.
-- **Measure:** use LiDAR, a laser distance sensor, to find how far away something is.
-- **Act:** approach, circle or fly over what it found.
-- **Adapt:** choose each step from what just happened.
-- **Ask:** check with you when the mission is unclear.
-- **Report:** tell you what it measured and what it could not finish.
+Icarus has flown both in simulation. You name the goal. The agent picks the steps.
 
-## How it works
+## The harness
 
-![How Icarus works: you, the DCM, the Drone API, the MAVLink gateway and ArduPilot in one loop](docs/assets/diagrams/system.png)
+A harness is everything around an AI model that lets it do a real job. The model is a part you can swap. The harness is the product.
 
-Each step is one loop:
+![The Icarus harness: your voice goes in, an agent loop uses tools to see, measure and act, and the drone flies](docs/assets/diagrams/harness.png)
 
-1. **Look** at the drone's current state.
-2. **Think:** the AI model picks one action.
-3. **Fly** that action.
-4. **Update:** the model sees what really happened, then picks again.
-
-Three ideas shape the design:
-
-| Idea | What it gives you |
+| What it does | How |
 | --- | --- |
-| **Decide as you go** | The next step uses what just happened, so a mission can change course in the air. |
-| **See, then measure** | The AI spots an object and LiDAR measures it. The drone then flies to a real position, not a guess. |
-| **Big actions, simple choices** | The AI picks actions like "search" or "orbit". The software handles the flying inside them. |
+| **Turns speech into a mission** | One sentence sets the goal. The agent works out the steps. |
+| **Decides in flight** | The agent picks one action, sees the result, then picks the next. |
+| **Sees, then measures** | A vision model finds the object. LiDAR, a laser sensor, measures where it is. The drone flies to the measurement. |
+| **Packs skill into one action** | "Search", "survey" and "orbit" are single actions, so a small model can fly a long mission. |
+| **Recovers** | When a step fails, the agent gets the reason and can try another way. |
+| **Reports what happened** | A claim of success is checked against what each action returned. |
+| **Keeps the evidence** | Each mission is recorded, so you can replay it and compare models. |
 
-[Read the full architecture →](docs/architecture/README.md)
-
-## The main parts
-
-| Part | What it does | Learn more |
-| --- | --- | --- |
-| **DCM** (Decision and Control Model) | Runs the mission: gathers state, asks the AI for a step, runs it and records the result | [DCM](docs/architecture/DCM.md) |
-| **AI models** | One picks actions. One answers questions about camera images. A detector counts common objects. | [Models](docs/architecture/MODELS.md) |
-| **Perception** | Turns "I see it" into a measured position | [Perception](docs/architecture/PERCEPTION.md) |
-| **Drone API** | Turns one action into a planned flight, and runs or cancels it | [Drone API](docs/architecture/DRONE-API.md) |
-| **MAVLink gateway** | Turns approved actions into MAVLink, the message language drones use | [MAVLink gateway](docs/architecture/MAVLINK-GATEWAY.md) |
-| **Final drone controls** | ArduPilot turns targets into motor speeds, many times a second | [Flight control](docs/architecture/FLIGHT-CONTROL.md) |
-| **Safety supervisor** | Watches whenever the motors are armed, and can brake, return home or land | [Safety](docs/architecture/SAFETY.md) |
-| **Episodes** | Saves each mission so it can be checked later | [Episodes](docs/architecture/EPISODES-AND-EVALUATION.md) |
-
-### From words to motors
+### From voice to motors
 
 ![Twelve steps from a spoken mission to the motors and back](docs/assets/diagrams/words-to-motors.png)
 
+| Part | Job | Read more |
+| --- | --- | --- |
+| **DCM** (Decision and Control Model) | Runs the agent loop | [DCM](docs/architecture/DCM.md) |
+| **AI models** | Choose actions and answer questions about images | [Models](docs/architecture/MODELS.md) |
+| **Perception** | Turns pixels into measured targets | [Perception](docs/architecture/PERCEPTION.md) |
+| **Drone API** | Plans, checks and runs each action | [Drone API](docs/architecture/DRONE-API.md) |
+| **MAVLink gateway** | Speaks the drone's language | [MAVLink gateway](docs/architecture/MAVLINK-GATEWAY.md) |
+| **Final drone controls** | ArduPilot turns targets into motor speeds | [Flight control](docs/architecture/FLIGHT-CONTROL.md) |
+| **Safety** | Rules that run under every action | [Safety](docs/architecture/SAFETY.md) |
+| **Episodes** | Record, replay and score missions | [Episodes](docs/architecture/EPISODES-AND-EVALUATION.md) |
+
+[Read the full architecture →](docs/architecture/README.md)
+
 ## Local and cloud AI
 
-**Icarus supports both.** Pick one with a single flag. Everything else stays the same.
+**Swap the brain with one flag.** Run on your own machine with no network, or use a larger model in the cloud. The rest of the harness stays the same.
 
 | | Local | Cloud |
 | --- | --- | --- |
 | **Flag** | `--runtime local` | `--runtime cloud` (default) |
-| **Where the AI runs** | On your computer, with llama.cpp | On any service with a chat-completions HTTP API |
-| **Internet needed** | No | Yes |
-| **Graphics card for the AI** | Tested with 6 GB of graphics memory | Not needed for the cloud models |
-| **Local model files** | Needed | Some are still needed for the camera tools; there is no cloud-only install yet |
-| **Where images go** | Stay on your computer | Sent to the service you choose |
-| **If the AI is slow or fails** | Mission stops; Icarus asks the drone to hold | Short retries, then the same |
-| **Tested so far** | Gazebo and AirSim missions | One Gazebo mission, using a local stand-in server |
+| **Runs on** | Your computer, with llama.cpp | Any service with a chat-completions API |
+| **Network** | Not needed | Needed |
+| **Images** | Stay on your computer | Go to the service you choose |
+| **Graphics memory** | Tested with 6 GB | None for the cloud model |
 
-Object detection with YOLO always runs on your computer.
-
-> **Not tested yet:** a real hosted service.
+YOLO object detection always runs locally. What has been tested with each is on the [status page](docs/reference/PROJECT-STATUS.md).
 
 [Set up a model →](docs/guides/MODEL-SETUP.md) · [How models are used →](docs/architecture/MODELS.md)
 
@@ -118,6 +108,19 @@ Object detection with YOLO always runs on your computer.
 <p align="center"><img src="docs/assets/media/flight-path.png" alt="Top-down track and altitude plot of one Gazebo mission with each tool call marked" width="900" /><br><em>Gazebo: one recorded flight, using the autopilot's own position estimate.</em></p>
 
 Image sources and credits are in the [media notes](docs/assets/media/README.md). The AirSim city images use a CC BY-NC 4.0 asset pack, so they are for non-commercial use only.
+
+## Results
+
+Measured in simulation on one laptop with a 6 GB graphics card.
+
+| What | Result |
+| --- | --- |
+| Typical time to choose an action | 14.9 s cut to about 2 s |
+| Final Gazebo mission set | 5 of 5 completed |
+| AirSim: find a house and orbit it | 3 of 3 completed |
+| Building orbit in the recorded flight | Full circle, at most 0.12 m off its path |
+
+These are small samples. [Methods and all results, including failures →](docs/research/README.md)
 
 ## Quick start
 
@@ -163,29 +166,14 @@ Never save a key in a file that gets committed.
 
 | Area | State |
 | --- | --- |
-| Voice input | Speech-to-text is not built in yet, so missions are entered as text for now |
-| Gazebo missions | Working |
-| AirSim city missions | Working, with a generic drone; some missions stop for safety |
+| Agent loop and tools | Working |
+| Gazebo and AirSim missions | Working |
 | Local AI | Working |
-| Cloud AI | Built; a real hosted service is not tested |
-| Custom Icarus7 drone in AirSim | Holds height in a test world; no AI mission flown |
-| Real drone | Not started |
+| Cloud AI | Working with a stand-in server; hosted service test is next |
+| Speech-to-text | Next; missions go in as text today |
+| Real aircraft | Not started |
 
 [Detailed status →](docs/reference/PROJECT-STATUS.md) · [Roadmap →](docs/ROADMAP.md)
-
-## Safety
-
-Safety is built in underneath. Set rules can refuse a request or stop the drone, and the AI cannot control the motors directly. The rules have known gaps, so read the [safety page](docs/architecture/SAFETY.md) first.
-
-## Research
-
-| Question | What we found |
-| --- | --- |
-| Why were decisions slow? | The model reread its long tool list each time. Reusing it cut the typical decision from 14.9 s to about 2 s. |
-| Does faster AI make missions much faster? | No. In one set of 13 flights, decisions took 7% of the time. Most of the rest was flying. |
-| Is a small AI model steady? | Not always. Tiny changes in its input can change its choice. |
-
-Most missions were flown once, so treat these as examples, not success rates. [Read the research →](docs/research/README.md)
 
 ## Documentation
 
@@ -216,4 +204,4 @@ docs/         Documentation
 
 There is no licence file yet, so no reuse rights are granted. This is tracked in [issue #1](https://github.com/AgrimTawani/icarus/issues/1). Third-party parts have their own terms, including the AGPL-3.0 Ultralytics detector; see [third-party software](docs/reference/THIRD-PARTY.md).
 
-Icarus builds on ArduPilot, Gazebo, AirSim, llama.cpp, Qwen and Ultralytics YOLO. Some early design ideas came from the AerialClaw project.
+Icarus builds on ArduPilot, Gazebo, AirSim, llama.cpp, Qwen and Ultralytics YOLO. It includes MIT-licensed sensor code from AerialClaw.

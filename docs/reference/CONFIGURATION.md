@@ -1,7 +1,6 @@
 # Configuration
 
-Every setting you can change, in one place. Limits that protect the drone are in `config/safety/v1.yaml`.
-An AI model cannot change any of these files.
+Every setting in one place. The AI model has no tool that changes these files.
 
 ## Files
 
@@ -16,18 +15,18 @@ An AI model cannot change any of these files.
 | [`config/perception/target_localization.json`](../../config/perception/target_localization.json) | Camera and LiDAR numbers used to measure objects |
 | [`config/perception/landing_zone.json`](../../config/perception/landing_zone.json) | Simulated landing depth sensor |
 
-### Older evaluation files
+### Offline evaluation files
 
-Kept for offline tests of earlier designs. A `dcm-fly` mission does not follow them.
+Offline evaluation tools use these. A `dcm-fly` mission does not follow them.
 
 | File | Sets |
 | --- | --- |
-| `config/dcm/runtime.yaml` | Old failure rules |
-| `config/dcm/v2-scorecard.yaml` | Old scoring thresholds |
-| `config/dcm/vague_terms.json` | Old word list |
-| `config/dcm/macros/`, `macro_scenarios/`, `profiles/` | Old mission templates and profiles |
-| `config/dcm/schema/` | Record formats. The decision-trace one is still used by episode recording |
-| `config/evaluation/dcm-v1-held-out.json` | Old test set |
+| `config/dcm/runtime.yaml` | Failure rules |
+| `config/dcm/v2-scorecard.yaml` | Scoring thresholds |
+| `config/dcm/vague_terms.json` | Vague-word list |
+| `config/dcm/macros/`, `macro_scenarios/`, `profiles/` | Mission templates and profiles |
+| `config/dcm/schema/` | Record formats. Episode recording uses the decision-trace one |
+| `config/evaluation/dcm-v1-held-out.json` | Test set |
 
 ### Simulation
 
@@ -140,7 +139,7 @@ If `EDGE_MODEL_DIR` is changed, set `EDGE_VISION_MANIFEST` to match. The launche
 | `WEIGHTS_DIR` | `setup-model-runtime` | `~/models/qwen` |
 | `CUDA_ARCH` | same | `native` |
 | `HF_REPO`, `MODEL_REVISION`, `MODEL_FAMILY` | same | `bartowski/Qwen_Qwen3-4B-Instruct-2507-GGUF`, newest, `qwen` |
-| `PRIMARY`, `SECONDARY` | same | Older Q5 and Q4 files |
+| `PRIMARY`, `SECONDARY` | same | Q5 and Q4 files of that model |
 | `PRIMARY_QUANT`, `SECONDARY_QUANT` | same | `q5_k_m`, `q4_k_m` |
 | `CONTEXT_LENGTH`, `DEADLINE_MS` | same | 8192, 15000 |
 | `REASONING_MODE`, `REASONING_BUDGET` | same | `auto`, `null` |
@@ -149,13 +148,13 @@ If `EDGE_MODEL_DIR` is changed, set `EDGE_VISION_MANIFEST` to match. The launche
 | `VISION_MANIFEST` | `setup-vlm-runtime`, `setup-edge-vision-runtime` | `~/models/vision/MANIFEST.json` |
 | `FLIGHT_MANIFEST`, `FLIGHT_ROLE` | `setup-edge-vision-runtime` | `config/dcm/agent-runtime.json`, found automatically |
 | `EDGE_YOLO_MODEL` | same | Keeps the installed one, else `yolo11s` |
-| `VISION_DIR`, `LLAMA_DIR` | `setup-vision-runtime` (older) | `~/models/vision`, `~/models/llama` |
+| `VISION_DIR`, `LLAMA_DIR` | `setup-vision-runtime` | `~/models/vision`, `~/models/llama` |
 
 ## dcm-fly flags
 
 | Flag | Default | Does |
 | --- | --- | --- |
-| `--runtime` | `cloud` | `cloud` or `local`. `llama` is an old name for `local` |
+| `--runtime` | `cloud` | `cloud` or `local`. `llama` also means `local` |
 | `--manifest` | `config/dcm/agent-runtime.json` | Model settings file |
 | `--mission` | None | Fly one mission and exit |
 | `--mode` | `autonomous` | `approval` asks before each flight step |

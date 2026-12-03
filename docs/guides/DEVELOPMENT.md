@@ -1,12 +1,12 @@
 # Development guide
 
-How to change Icarus safely. First read the [system overview](../architecture/README.md).
+How to change the harness and prove the change works. Start with the [system overview](../architecture/README.md).
 
 ## Layout
 
 | Folder | Contents |
 | --- | --- |
-| `python/dcm/` | Mission loop, tools, local model runtime |
+| `python/dcm/` | Agent loop, tools, skills, local model runtime |
 | `python/model_runtime/` | Cloud runtime and the local/cloud switch |
 | `python/perception/` | Camera models, object location |
 | `cpp/` and `perception/` | Drone API, safety, MAVLink, LiDAR |
@@ -28,8 +28,7 @@ Full list: [Repository map](../reference/REPOSITORY-MAP.md).
 `check-workspace` runs package checks, lint, Python tests, message generation, the C++ build and C++ tests.
 `--scope simulation` (the default) adds model-file, plugin and pinned-source checks.
 
-On 2026-11-18, 1,325 unit tests passed. **Unit tests do not fly.** A change to flight behaviour also needs a simulated
-flight.
+**Unit tests do not fly.** A change to flight behaviour also needs a simulated flight.
 
 Without the ArduPilot source (the `dev` profile), CMake leaves out the Drone API and the C++ tests that need MAVLink.
 
@@ -44,8 +43,8 @@ CI means "continuous integration": checks GitHub runs by itself. See
 | `development-container` | Push, pull request | Builds and runs `containers/Dockerfile.dev` |
 | `simulation-image` | Started by hand | Builds the full simulator image |
 
-CI never flies a simulator. Reading the scripts suggests the hand-started image fails its last check, because
-`bootstrap` does not download llama.cpp but the check requires it. This was not run.
+CI builds and tests. It does not fly a simulator. The hand-started image has an
+[open issue](../reference/PROJECT-STATUS.md#setup-and-tools).
 
 ## Work flow
 
@@ -78,7 +77,7 @@ Rules:
 
 - The tool list must not change during a mission. A change makes the local model re-read everything (about 9 s).
 - Return a result that says what happened and what comes next. In testing, result text changed the model's
-  choices; description edits did not.
+  choices. Description edits did not.
 - Replay recorded flights before and after with `scripts/autonomy/replay_decision_latency.py --current`. One changed
   sentence in the prompt changed about 6% of choices.
 - Update the count of 23 tools in the [tool catalogue](../reference/TOOL-CATALOGUE.md).
@@ -98,16 +97,18 @@ An action is a command the Drone API runs. Needed only if existing actions canno
 7. Add C++ tests and Python tests, then fly it.
 8. Record it in episodes: [`episode.py`](../../python/dataset_tools/episode.py) lists action names.
 
-The model must never send MAVLink itself. Every command goes through the guardrails. See
-[ADR-0001](../architecture/ADR-0001-SAFETY-AUTHORITY.md).
+There is one command path from intent to motors. The model never sends MAVLink (the autopilot's message format); every command
+passes the guardrails. See [Design decisions](../architecture/DESIGN-DECISIONS.md).
 
 ## Documentation rules
 
 - The code is right; documents follow it.
 - Plain words, short sentences. Explain each short form the first time.
-- Say what is not built and not tested.
+- Write what is true now. Limits go in [Project status](../reference/PROJECT-STATUS.md); flight-safety gaps go in
+  [Safety](../architecture/SAFETY.md). Other pages link there.
 - Never name a company that sells an AI API.
 - Link to files, not line numbers.
 - A result needs a date and an episode or report.
-- Old documents go to `docs/archive/`; do not keep two current versions.
-- Update [Project status](../reference/PROJECT-STATUS.md) when a result changes.
+- Keep one page per subject. Replace old text; do not keep two versions.
+- Update Project status when a result changes.
+- Run `./scripts/check-docs` before you finish. It checks every link.

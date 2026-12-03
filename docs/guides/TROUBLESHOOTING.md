@@ -1,6 +1,6 @@
 # Troubleshooting
 
-Find your symptom, check the cause, try the fix. Start with these four checks:
+Find your symptom and apply the fix. Start with these four checks:
 
 ```bash
 cat /sys/class/power_supply/A*/online        # 1 = plugged in
@@ -31,7 +31,7 @@ nvidia-smi                                   # is the graphics card free?
 | Simulator never reaches `SIMULATOR READY` | GPS or position estimate not ready in 120 s | Check power; try `--navigation-ready-timeout 300` |
 | `AirVLN scene env_N is not found` | Cities not installed | `./scripts/fetch-airvln-environments` |
 | `edge-vision` fails on missing people files | Person models not installed | `./scripts/setup-edge-vision-runtime` |
-| `wind_limit_reject` does not start | Correct: wind is over the limit | Nothing to fix |
+| `wind_limit_reject` does not start | Working as designed: wind is over the limit | Nothing to fix |
 
 ## Starting the Drone API
 
@@ -63,7 +63,7 @@ nvidia-smi                                   # is the graphics card free?
 | Symptom | Cause | Fix |
 | --- | --- | --- |
 | Many aborts, stale sensor messages, long pauses | **Laptop on battery** | Plug it in. Restart the simulator. Ignore results made on battery |
-| `ABORTED_BY_SAFETY` | Something was too close, or data was too old. The safety layer braked the drone | This is correct behaviour. Fly higher or farther away, or add distance |
+| `ABORTED_BY_SAFETY` | Something was too close, or data was too old. The safety layer braked the drone | Working as designed. Fly higher or farther away |
 | Survey stops at 20 m in the AirSim city | Survey path does not go around tall objects | Survey from 30 m, or choose a clearer area |
 | Takeoff itself aborts after failed missions | The drone is parked next to an obstacle | Restart the simulator |
 | Takeoff or arm refused: battery | Below 50% | Restart the simulator for a full battery |
@@ -72,10 +72,10 @@ nvidia-smi                                   # is the graphics card free?
 | `VIEWPOINT_REQUIRED` | This view cannot settle the question | Say how to search, for example "turn clockwise" |
 | Object seen but cannot be measured | Out of LiDAR view, or too far | Ask to go closer or lower |
 | `Finish check: completed claimed with unresolved ...` | The model claimed success although a step failed | Expected. The outcome after it counts |
-| `incomplete` although it looked fine | A failed step was fixed by a different tool | Known. Read the message |
+| `incomplete` although it looked fine | A failed step was fixed by a different tool | Read the message |
 | Same mission, different result | The small model is sensitive to tiny changes | Repeat it a few times |
-| Text typed in flight does nothing | Only safety commands work then | Use `/hold`, `/land`, `/rtl` |
-| Cloud call fails in flight | Network or service problem | Mission ends `incomplete` and the drone holds. Nothing switches to the local model |
+| Text entered in flight does nothing | Only operator commands work then | Use `/hold`, `/land`, `/rtl` |
+| Cloud call fails in flight | Network or service problem | Mission ends `incomplete` and the drone holds. Icarus does not switch to the local model |
 
 ## Cameras and control
 
@@ -101,4 +101,4 @@ nvidia-smi                                   # is the graphics card free?
 | `logs/episodes/<id>/events.jsonl` | Every decision, step and result |
 | `logs/model-runtime/` | Model setup logs |
 
-Still stuck? Known problems: [Project status](../reference/PROJECT-STATUS.md).
+Still stuck? Known issues: [Project status](../reference/PROJECT-STATUS.md#limits).

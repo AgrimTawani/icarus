@@ -1,12 +1,8 @@
-# Flight control
+# Flight control: from action to motion
 
-This page explains how an accepted action becomes motion.
+Icarus says *where to go*. ArduPilot works out *how to tilt and spin the motors*. Icarus never sends motor commands.
 
-**The short version:** Icarus says *where to go*. ArduPilot works out *how to tilt and spin the motors*.
-Icarus never sends motor commands.
-
-Everything here is simulation only. ArduPilot details below were read from the pinned source,
-ArduCopter 4.8.0-dev, revision `14c871f2`, recorded in
+ArduPilot details come from the pinned source, ArduCopter 4.8.0-dev, revision `14c871f2`, recorded in
 [the dependency list](../../config/dependencies/third_party.lock.json).
 
 ## Words used here
@@ -25,7 +21,7 @@ ArduCopter 4.8.0-dev, revision `14c871f2`, recorded in
 
 ![From an accepted action to the motors and back](../assets/diagrams/control-chain.png)
 
-## ArduPilot's job: the nested loops
+## ArduPilot's nested loops
 
 Each loop gives the next one its target. Inner loops react fastest.
 
@@ -102,7 +98,7 @@ AUTO, the action is preempted.
 4. Done when the total and the end heading are within 5 degrees (or a quarter of a small request),
    rotation is at most 5 degrees per second, for 300 ms.
 
-This is why a full 360 degree scan is not mistaken for "already there".
+So a full 360 degree scan is never mistaken for "already there".
 
 ### Orbit
 Local orbits without viewpoints are **continuous**:
@@ -194,7 +190,7 @@ At startup, while disarmed, it aligns ArduPilot's battery counter once.
 
 ArduPilot's own proximity avoidance is enabled in this profile. In this source, its GUIDED-mode check
 is in the velocity-only controller. Icarus sends position, or position plus velocity, so do not count
-on it. Its effect on Icarus flights was not tested here.
+on it. Its effect on Icarus flights is untested.
 
 In AirSim, sensor values come from AirSim. Its parameter file does not set up this flow and range
 fusion.
@@ -234,7 +230,6 @@ receives sensors (port 9003). AirSim's own physics turns them into motion.
 
 ## Limits
 
-- No real motors or flight controller have been used with this stack.
 - Vertical speeds come from ArduPilot parameters, not action requests.
 - BRAKE stops movement. It does not choose a safe place.
 - RTL and LAND paths are not planned around obstacles by Icarus.

@@ -1,13 +1,10 @@
 # Safety
 
-Safety in Icarus does not depend on the language model being right. Several separate layers can refuse,
-stop, bring home or land the aircraft. They use fixed rules.
+Safety in Icarus does not depend on the model being right. Separate layers, each with fixed rules, can refuse a request,
+stop the aircraft, bring it home or land it. The [gaps](#known-gaps) are listed in full below.
 
-**Nothing here is approved for real flight.** All of it is simulation only. This page also lists the
-gaps, because they matter as much as the protections.
-
-The rule behind it is [ADR-0001](ADR-0001-SAFETY-AUTHORITY.md). An ADR (architecture decision record)
-is a short note explaining a design choice.
+Design rule: [the model proposes, fixed code decides](DESIGN-DECISIONS.md#1-the-model-proposes-fixed-code-decides).
+All results are from simulation; see [project status](../reference/PROJECT-STATUS.md).
 
 ## Words used here
 
@@ -18,7 +15,7 @@ is a short note explaining a design choice.
 | LAND | Descend here |
 | Failsafe | A fixed reaction to a problem |
 | Lease | Timed permission to control the aircraft |
-| DCM | Decision and Control Model: the Python mission loop and the model it asks |
+| DCM | Decision and Control Model: the Python agent loop and the model it asks |
 | EKF | Extended Kalman filter: ArduPilot's combined position estimate |
 | LiDAR | Laser distance sensor |
 
@@ -127,8 +124,7 @@ not repeatedly.
 | Battery | Project sets no battery failsafe action | Same |
 | Bad EKF | ArduPilot default is land | ArduPilot default is land |
 
-ArduPilot details come from the pinned source and startup files. They were not flight-tested for this
-page. The first two AirSim entries follow from ArduPilot defaults, where both are off.
+ArduPilot details come from the pinned source and startup files, not from flight tests. The first two AirSim entries follow from ArduPilot defaults, where both are off.
 
 ## What happens if something is lost
 
@@ -179,7 +175,7 @@ These lines are in the policy file, but no C++ code reads them. Changing them ch
 
 ## Known gaps
 
-Found by reading the code. Not all have been tried in simulation.
+Found by reading the code. Not all have been reproduced in simulation.
 
 1. **Manual override is never set.** Checks exist, but no code sets `manual_override_active`. If a
    pilot changes mode, ordinary goto actions do not notice and may set GUIDED again. Only native AUTO
@@ -224,14 +220,15 @@ Found by reading the code. Not all have been tried in simulation.
 | [phase8_core_tests.cpp](../../tests/unit/cpp/phase8_core_tests.cpp) | Guardrails, stale state, LiDAR loss, lease loss, clearance, battery data, home fence, landing checks |
 | [native_route_tests.cpp](../../tests/unit/cpp/native_route_tests.cpp), [mavlink_mission_tests.cpp](../../tests/unit/cpp/mavlink_mission_tests.cpp) | Native routes |
 | [phase9_perception_tests.cpp](../../tests/unit/cpp/phase9_perception_tests.cpp) | LiDAR map and planner |
-| [Phase 9 acceptance](../simulation/PHASE-9-ACCEPTANCE.md) | Recorded Gazebo LiDAR dropout: abort and BRAKE |
-| `scripts/test-phase12-low-battery`, `scripts/test-phase12-dcm-timeout` | Simulator checks you can run |
+| [test-phase9](../../scripts/test-phase9) | Recorded Gazebo LiDAR dropout: action aborted, BRAKE commanded, recovered |
+| `scripts/test-phase12-low-battery` | Simulator check: arming is refused at low charge |
+| `scripts/test-phase12-dcm-timeout` | Model timeout check. Out of date: it fails |
 | `mavlink_loss`, `mavlink_delay` scenarios | Simulated link faults |
 
-The tests were not re-run to write this page. Real sensors, radios, motors, wind limits, people nearby
+Real sensors, radios, motors, wind limits, people nearby
 and a real pilot takeover have **not** been tested.
 
 ## Related pages
 
 [Drone API](DRONE-API.md) · [MAVLink gateway](MAVLINK-GATEWAY.md) · [Flight control](FLIGHT-CONTROL.md) ·
-[ADR-0002](ADR-0002-SIMULATION-REAL-PARITY.md)
+[Design decisions](DESIGN-DECISIONS.md) · [Release gates](RELEASE-GATES.md)

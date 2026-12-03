@@ -1,12 +1,11 @@
-# Icarus Third-Party Source Revisions
+# Third-party software and assets
 
-External source trees are deliberately ignored and recreated beneath
-`third_party/` by `scripts/bootstrap` and `scripts/setup-model-runtime`. Icarus-owned changes must
-not be made inside those trees.
+Outside source code is downloaded into `third_party/` by `scripts/bootstrap` and `scripts/setup-model-runtime`. Git ignores
+that folder. Do not edit anything in it. Review and follow each project's own licence.
 
-## Known-Good Local Revisions
+Icarus itself has no licence file. See [Project status](PROJECT-STATUS.md#licensing).
 
-Recorded on 2026-09-12:
+## Pinned source
 
 | Project | Official source | Commit |
 | --- | --- | --- |
@@ -14,68 +13,56 @@ Recorded on 2026-09-12:
 | ArduPilot Gazebo | `https://github.com/ArduPilot/ardupilot_gazebo.git` | `082a0fe231f6e63bc8d1598f1cba461d9e2ea7f5` |
 | llama.cpp | `https://github.com/ggml-org/llama.cpp.git` | `1af554f8fc78ba029665a47b839484d9763e2a75` |
 
-llama.cpp is fetched by `scripts/setup-model-runtime` rather than the
-simulation bootstrap, because building it compiles CUDA kernels that only the
-local model runtime needs. It reads the same lock file, so the pinned
-revision is authoritative either way. Pinning it matters for the same reason
-the model checksum does: llama.cpp changes sampling defaults, chat-template
-handling and GGUF parsing frequently, and an unpinned runtime would let those
-changes silently alter model comparisons.
+The lock file [`third_party.lock.json`](../../config/dependencies/third_party.lock.json) sets these commits. The setup scripts
+check out exactly these versions and refuse a checkout that has been changed. `setup-model-runtime` downloads llama.cpp. Pinning
+it keeps model comparisons fair, because llama.cpp can change how it samples and formats text.
 
-These commits are enforced by
-`config/dependencies/third_party.lock.json`. The bootstrap fetches and checks
-out those immutable revisions instead of following upstream branches. Existing
-dirty third-party checkouts are rejected rather than overwritten. To inspect
-the active revisions:
+Check what you have:
 
 ```bash
 ./scripts/check-workspace --scope simulation
 ```
 
-Review and comply with each upstream project's license. The supplied/custom
-mesh provenance is documented separately in the `VEHICLE-*` documents and
-`simulation/models/` metadata.
+Aircraft mesh sources are in [Aircraft](../vehicle/AIRCRAFT.md) and the `simulation/models/` metadata.
 
-## AerialClaw-derived code
+## Code derived from AerialClaw
 
-`python/simulation/airsim_rpc.py` derives its synchronous msgpack framing from
-`_reference/AerialClaw/adapters/airsim_rpc.py` at commit
-`e01adaa73c38fb10ec4bc5e8c0f71915cc7490a8`. AerialClaw is MIT licensed,
-Copyright (c) 2026 XDEI Group. Icarus retains only read-only sensor calls;
-AerialClaw movement and pose APIs are intentionally excluded.
+| Fact | Value |
+| --- | --- |
+| Icarus file | `python/simulation/airsim_rpc.py` (message framing only) |
+| Source | `adapters/airsim_rpc.py` in AerialClaw |
+| Commit | `e01adaa73c38fb10ec4bc5e8c0f71915cc7490a8` |
+| Licence | MIT, Copyright (c) 2026 XDEI Group |
 
-## Edge vision provenance
+Icarus keeps only the read-only sensor calls. AerialClaw's movement and pose calls are left out.
 
-The experimental, simulation-only `edge-vision` profile uses
-`ultralytics/yolo11` (currently `yolo11s`, selected by the perception manifest)
-for 640 px detection. Historical runs used `yolo11n`.
-Ultralytics is AGPL-3.0; this dependency is research-only until a commercial
-licensing decision or a permissively licensed replacement is made.
-The local runtime answers camera questions with Qwen3.5-4B and its projector
-(hashes in `config/dcm/agent-runtime.json`). The setup script also installs the
-older Qwen2.5-VL-3B (`ggml-org/Qwen2.5-VL-3B-Instruct-GGUF`, pinned in
-`scripts/setup-vlm-runtime`). Check each model's licence at its source. Answers
-are qualitative evidence only, with no flight authority. Exact local hashes and source revision are recorded in
-`~/models/edge/MANIFEST.json`.
+## Models
 
-The deterministic edge scenario also provisions version 1 of Mingfei's Gazebo
-Fuel `actor` model to `~/models/edge/gazebo_fuel_cache/`. It is CC-BY-4.0 and
-its per-file checksums are included in `~/models/edge/MANIFEST.json`. The
-generated world uses only that local pinned copy; the simulator does not fetch
-Fuel assets while a mission is running.
+| Model | Source | Licence |
+| --- | --- | --- |
+| YOLO (`ultralytics/yolo11`; `yolo11s`, 640 px, chosen by the camera manifest) | Ultralytics | **AGPL-3.0**. Research only until a commercial licence or a permissive replacement |
+| Qwen3.5-4B and projector | Hashes in `config/dcm/agent-runtime.json` | Check at its source |
+| Qwen2.5-VL-3B (installed by the camera setup script) | `ggml-org/Qwen2.5-VL-3B-Instruct-GGUF`, pinned in `scripts/setup-vlm-runtime` | Check at its source |
 
-## AirVLN city environments
+`~/models/edge/MANIFEST.json` records the exact local hashes and source revision. Vision answers are descriptions; they have no
+flight authority.
 
-`scripts/fetch-airvln-environments` installs the external AerialVLN Simulators
-v2 archive from `shuboliu/aerialvln-simulators` beneath ignored
-`third_party/airsim/environments/airvln/`. The 25 near-realistic Unreal/AirSim
-city scenarios are published under **CC BY-NC 4.0**. They are optional,
-non-commercial research assets and are never committed or redistributed with
-Icarus. Dataset version, source URL, declared size and archive digest live in
-`config/simulation/airsim/airvln-simulators.json`.
+## Gazebo people
 
-AirVLN is Copyright its respective authors. Research using the environments
-should cite *AerialVLN: Vision-and-Language Navigation for UAVs* (ICCV 2023)
-as requested by the upstream project. AerialClaw's separate Shanghai/OpenFly
-binary is not public in its repository and is not bundled or represented as
-an Icarus asset.
+The `edge-vision` world uses version 1 of Mingfei's Gazebo Fuel `actor` model, under **CC-BY-4.0**. It is stored in
+`~/models/edge/gazebo_fuel_cache/`, with a checksum for each file in `~/models/edge/MANIFEST.json`. The world uses only this local
+copy. Nothing is downloaded during a mission.
+
+## AirVLN cities
+
+| Fact | Value |
+| --- | --- |
+| Contents | 25 Unreal/AirSim city scenes: AerialVLN Simulators v2 |
+| Source | `shuboliu/aerialvln-simulators` |
+| Licence | **CC BY-NC 4.0**. Non-commercial research only |
+| Installed by | `scripts/fetch-airvln-environments`, into `third_party/airsim/environments/airvln/` |
+| Version, URL, size and digest | `config/simulation/airsim/airvln-simulators.json` |
+
+The cities are optional. They are never committed or redistributed with Icarus. AirVLN is Copyright its respective authors.
+Research that uses them should cite *AerialVLN: Vision-and-Language Navigation for UAVs* (ICCV 2023), as the project asks.
+AerialClaw's separate Shanghai/OpenFly program is not public in its repository. It is not bundled, and is not an Icarus asset.

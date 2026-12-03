@@ -1,10 +1,11 @@
-# DCM: the part that decides what to do next
+# DCM: the agent loop
 
-The **DCM** (Decision and Control Model) is a Python program that flies a mission one step at a time. It asks an AI
-model "what next?", checks the answer, runs it, and shows the model what really happened. Then it asks again.
+The **DCM** (Decision and Control Model) is the agent loop of the [Icarus harness](README.md). It takes a mission in plain
+words and flies it one step at a time: ask the model "what next?", check the answer, fly it, show the model what really
+happened, ask again.
 
-Why it exists: an operator says "find the building and fly around it". Nobody knows where the building is yet, so the
-plan cannot be fixed in advance. The DCM decides after each result instead.
+"Find the building and fly around it" has no fixed plan, because nobody knows where the building is yet. So the agent
+decides in flight, after each result.
 
 | The DCM **is** | The DCM **is not** |
 |---|---|
@@ -13,9 +14,7 @@ plan cannot be fixed in advance. The DCM decides after each result instead.
 | Limited to a fixed list of 23 tools | Able to write code or invent commands |
 | Free to choose the order of steps | Able to override a safety rejection |
 
-Everything here is simulation only. Nothing is approved for real flight.
-
-Main source: [fly.py](../../python/dcm/fly.py). Start here for the rest: [system overview](README.md),
+Main source: [fly.py](../../python/dcm/fly.py). Related: [the harness](README.md),
 [Models](MODELS.md), [Drone API](DRONE-API.md), [Safety](SAFETY.md).
 
 ## 1. Startup
@@ -116,7 +115,7 @@ final status. If the status stream breaks, the old action is confirmed finished 
 The full result, the **receipt**, is saved in the episode. The model gets a short version: status, message, reason and
 selected measurements. Then the loop repeats.
 
-## 3. The conversation
+## 3. The context the model sees
 
 The conversation starts with the [system prompt](../../config/dcm/prompts/system.md) (the pilot's rules) and the
 mission. After that, each step adds two messages: the tool call and its result.
@@ -132,7 +131,7 @@ mission. After that, each step adds two messages: the tool call and its result.
 
 Sensor text and camera answers are data. The only instructions come from the system prompt and the operator.
 
-## 4. The tools
+## 4. Tools and skills
 
 The fixed list is `AGENT_TOOLS` in [agent_tools.py](../../python/dcm/agent_tools.py). Full details:
 [Tool catalogue](../reference/TOOL-CATALOGUE.md).
@@ -195,7 +194,7 @@ It always aims for the *nearest* match. No measured target means no approach, or
 placed on the ground assuming flat ground, and sightings within 8 m are merged. Speed is 2 m/s by default. Lane spacing
 is 80 % of the camera's view. Positions are approximate, and two real objects less than 8 m apart can be counted as one.
 
-## 5. The same-view gate
+## 5. The same-view gate: no looking twice from one spot
 
 Source: [viewpoint_gate.py](../../python/dcm/viewpoint_gate.py).
 
@@ -294,10 +293,10 @@ Between missions: `/state`, `/prompts on|off`, `/mode approval|autonomous`, `/qu
 In approval mode, camera tools are not asked about. Note: a camera tool told to look in another direction can turn the
 drone without asking. Search and survey are approved once, as a whole.
 
-## 11. A real example
+## 11. A recorded mission
 
-Recorded Gazebo episode `20261118T042512_11db69c9e184` (18 November 2026). It used the cloud code path against a
-stand-in server on the same laptop. Trimmed, values unchanged.
+Gazebo episode `20261118T042512_11db69c9e184`, flown through the cloud code path with a stand-in server on the same
+laptop. Trimmed; values unchanged.
 
 > **Mission:** Go up to about 5 meters, look around until you find a building, then fly around it once keeping the
 > camera pointed at it, and come back and land.
@@ -328,11 +327,10 @@ What the model saw after step 2:
 Vehicle state: airborne; armed; altitude 5.0 m above home; heading 330 deg; position north 0.0 m, east -0.0 m.
 ```
 
-## 12. Limits
+## 12. What to design around
 
-- **Simulation only.** No real drone has flown with this.
 - **Small models are fragile.** Close choices can flip with tiny changes in wording or numbers
-  ([audit](../research/AUDIT-2026-11-06.md)).
+  ([audit](../research/EVALUATION.md)).
 - **"Take a look around" is shallow.** There is no turn-and-describe tool; one flight looked in one direction only.
 - **No memory between missions** except one line. Measured targets last only for the session.
 - **Success is self-reported**, apart from the finish check.
@@ -340,5 +338,6 @@ Vehicle state: airborne; armed; altitude 5.0 m above home; heading 330 deg; posi
   approach to it.
 - **Search has no distance.** It says seen, not how far.
 - **No cloud-to-local fallback in flight** ([Models](MODELS.md)).
-- Other programs in `python/dcm`, such as the older planners, scans and promotion tools, are not part of this live loop
-  unless named above.
+- **Other programs in `python/dcm`** (planners, scans, promotion tools) are outside this live loop unless named above.
+
+Project-wide limits: [project status](../reference/PROJECT-STATUS.md).

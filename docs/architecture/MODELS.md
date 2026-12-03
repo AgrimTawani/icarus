@@ -1,6 +1,9 @@
-# Models: the AI parts of Icarus
+# Models: swap any of them
 
-Icarus uses three AI models. Each has one job, and none of them can move the drone by itself.
+In Icarus the model is a part you can replace. The harness keeps the tools, checks and command path the same, whichever
+model sits inside. Run it on your own machine with no network and no imagery leaving it, or point it at a hosted service.
+
+Three models do three jobs. None of them can move the drone by itself.
 
 | Role | What it does | Where it runs |
 |---|---|---|
@@ -9,15 +12,12 @@ Icarus uses three AI models. Each has one job, and none of them can move the dro
 | **Object detector** (YOLO) | Counts objects of a fixed list of types, such as people and cars | Always local |
 
 "Local" means on the same computer as the simulator. "Cloud" means a hosted service reached over the internet.
-Everything here has been tested in simulation only. Nothing is approved for real flight.
-
-**In short:** `--runtime cloud` is the default. `--runtime local` works offline. Cloud mode has been tested end to end
-only against a stand-in server on the same laptop, never against a real hosted service.
+`--runtime cloud` is the default. `--runtime local` works offline. What has been tested is in [section 9](#9-measured-results).
 
 Related: [DCM](DCM.md) (how decisions are used), [Perception](PERCEPTION.md) (how measurements are made),
 [Model setup](../guides/MODEL-SETUP.md) (how to install and configure).
 
-## 1. How the models fit together
+## 1. One job each
 
 ![What each AI model does](../assets/diagrams/model-roles.png)
 
@@ -28,7 +28,7 @@ Two rules hold for every model:
 - **A model answer is not an order.** Camera results are marked `flight_authority: false`. A decision model's call must
   pass validation and then the Drone API's own safety checks.
 
-## 2. Choosing local or cloud
+## 2. Local or cloud: one flag
 
 The choice is the `--runtime` flag of [`dcm-fly`](../../scripts/dcm-fly), handled in
 [select.py](../../python/model_runtime/select.py).
@@ -37,7 +37,7 @@ The choice is the `--runtime` flag of [`dcm-fly`](../../scripts/dcm-fly), handle
 |---|---|
 | `--runtime cloud` (default) | Hosted service named by `ICARUS_LLM_*` and `ICARUS_VLM_*` |
 | `--runtime local` | llama.cpp server started by Icarus |
-| `--runtime llama` | Old name for `local`; still accepted |
+| `--runtime llama` | Accepted alias of `local` |
 
 There is **no automatic switch** between them. If the cloud settings are missing, the program stops with a message
 telling you to use `--runtime local`. If the cloud fails in flight, the mission stops; it does not fall back to local.
@@ -112,7 +112,7 @@ A *slot* is a place in the server that remembers one conversation. Icarus uses t
 
 This keeps an image from pushing the mission conversation out of memory. With one shared slot, each camera question
 added about 110 MiB of RAM, and a long survey made the next decision take 10 to 11 s
-([audit](../research/AUDIT-2026-11-06.md)). The two slots share one memory pool, and the server's extra RAM cache is
+([audit](../research/EVALUATION.md)). The two slots share one memory pool, and the server's extra RAM cache is
 turned off.
 
 Room for the camera slot is set aside from the context: the image allowance plus 256 tokens for text.
@@ -128,12 +128,12 @@ stable:
 - At startup the model reads the exact system prompt and tool list once (**warming**). If warming fails, the first
   decision is just slower.
 
-| Measured on the recorded requests | Before | After |
+| Measured on the recorded requests | Cache broken by a changing tool list | Cache kept |
 |---|---|---|
 | Median decision time, one recorded orbit mission | 9.9 s | 2.1 s |
-| Model time over same-wording AirSim missions | 346 s | 65 s |
 
-Source: [decision-speed results](../research/LAYA-DECISION-SPEED-RESULTS.md). Most rows there are single flights.
+Across five same-wording AirSim missions, the fixed tool list, warm-up and resident camera model together cut model time
+from 346 s to 65 s. Mostly one flight per mission and side ([research](../research/README.md)).
 
 ### 3.5 Where the projector goes
 
@@ -323,19 +323,19 @@ fingerprints; for a cloud model those fields are empty except `family: "cloud"`.
 
 A hosted model can change behind the same name. Icarus records the name, so a cloud run cannot be reproduced exactly.
 
-## 9. What has been tested
+## 9. Measured results
 
 | Test | Result |
 |---|---|
-| Local, Gazebo and AirSim missions | [Decision-speed results](../research/LAYA-DECISION-SPEED-RESULTS.md), [audit](../research/AUDIT-2026-11-06.md) |
+| Local, Gazebo and AirSim missions | [Research](../research/README.md), [audit](../research/EVALUATION.md) |
 | Cloud code against a local stand-in server | All provider checks passed; 22 replayed decisions, 0 errors, 20 chose the same tool |
 | Cloud code, one Gazebo flight on the stand-in | Completed in 5 decisions; median decision 3.8 s |
 | A real hosted service | **Not tested** |
 | Cloud in AirSim | **Not tested** |
 
-Details: [cloud results](../research/CLOUD-API-RESULTS.md).
+Details: [cloud results](../research/EVALUATION.md).
 
-## 10. Adding another service
+## 10. Plug in another model
 
 **If it is chat-completions-compatible, no code is needed.**
 
@@ -367,9 +367,8 @@ Details: [cloud results](../research/CLOUD-API-RESULTS.md).
 Raise `DeadlineExceeded`, `ContextBudgetExceeded` and `IncompleteModelResponse` from
 [runtime_config.py](../../python/dcm/runtime_config.py), so the loop can react correctly.
 
-## 11. Limits
+## 11. Know before you fly
 
-- No real hosted service has been tried. Its speed, rate limits and schema rules are unknown.
 - No fallback from cloud to local in flight.
 - Cloud mode sends camera images, mission text and drone state to the host you configure.
 - `stop()` abandons a cloud decision, but not a cloud camera question; that one ends by itself within 45 s.
@@ -380,4 +379,4 @@ Raise `DeadlineExceeded`, `ContextBudgetExceeded` and `IncompleteModelResponse` 
 - With `--profile default`, scene questions use the separate local VLM, even with `--runtime cloud`. Use the default
   `edge-vision` profile for cloud vision.
 - Small wording changes can change a small model's choices. One sentence changed about 6 % of recorded decisions
-  ([audit](../research/AUDIT-2026-11-06.md)).
+  ([audit](../research/EVALUATION.md)).

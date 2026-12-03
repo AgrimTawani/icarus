@@ -1,13 +1,10 @@
-# Drone API
+# Drone API: one command path
 
-The Drone API is the only door to the aircraft. It is a C++ program called `icarus-drone-api`.
-Programs above it ask for actions such as "take off" or "go to this point". The Drone API checks
-each request, flies it, watches it, and reports how it ended.
+Every flight command in Icarus goes through one C++ program: `icarus-drone-api`. The agent asks for an action such as
+"take off" or "go to this point". The Drone API checks it, flies it, watches it, and returns a receipt saying how it ended.
 
-It exists so that the language model never controls the aircraft directly. A model can be slow or
-wrong. The Drone API is ordinary, testable code with fixed limits.
-
-Everything described here is simulation only. Nothing is approved for real flight.
+A model can be slow or wrong. The Drone API is ordinary, testable code with fixed limits, so the same request gets the same
+checks whichever model made it.
 
 ## Words used here
 
@@ -16,7 +13,7 @@ Everything described here is simulation only. Nothing is approved for real fligh
 | API | Application programming interface: the set of requests a program accepts |
 | RPC | Remote procedure call: calling a function that runs in another program |
 | gRPC | The RPC system used here. Messages are defined in `.proto` files (Protocol Buffers) |
-| DCM | Decision and Control Model: the Python mission loop plus the model it asks. See [DCM](DCM.md) |
+| DCM | Decision and Control Model: the Python agent loop plus the model it asks. See [DCM](DCM.md) |
 | MAVLink | The message language spoken to the autopilot. See [MAVLink gateway](MAVLINK-GATEWAY.md) |
 | NED | North, east, down: position axes in metres. Down is positive, so higher means a smaller number |
 | LiDAR | A laser sensor that measures distance to objects |
@@ -282,6 +279,8 @@ The client is `MissionClient` in [run_mission.py](../../scripts/autonomy/run_mis
    the action is still running it cancels it and confirms the end before any new command.
 
 ## Limits
+
+What a client author needs to know:
 
 - **No encryption or login.** It uses insecure gRPC credentials. The default address is reachable
   only from the same computer. Do not expose it.

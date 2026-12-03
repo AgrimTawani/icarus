@@ -56,7 +56,7 @@ def build_campaign(episodes, output_root, check_guardrails=True):
         "guardrail_replay": check_guardrails,
     }
     root = Path(__file__).resolve().parents[2]
-    policy = root / "docs/architecture/PHASE-12-REGRESSION-POLICY.md"
+    policy = root / "docs/architecture/RELEASE-GATES.md"
     if policy.is_file():
         report["regression_policy_sha256"] = _file_sha256(policy)
     output = Path(output_root) / time.strftime("%Y%m%dT%H%M%S")

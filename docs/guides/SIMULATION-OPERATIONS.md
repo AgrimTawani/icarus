@@ -1,6 +1,6 @@
 # Running the simulators
 
-Icarus has two simulators. Run one at a time: they use the same network ports.
+Icarus flies in two simulators, with the same agent, Drone API and autopilot. Run one at a time: they share network ports.
 
 | | Gazebo | AirSim |
 | --- | --- | --- |
@@ -10,10 +10,10 @@ Icarus has two simulators. Run one at a time: they use the same network ports.
 | Stop | Ctrl+C in its terminal | `./scripts/stop-airsim` |
 | Autopilot | ArduPilot SITL | ArduPilot SITL |
 
-SITL means "software in the loop": the real autopilot program runs on your computer. The design is described in
-[Simulation overview](../simulation/README.md).
+SITL means "software in the loop": the real autopilot program runs on your computer. Design:
+[Simulation](../simulation/README.md), [Gazebo](../simulation/GAZEBO.md), [AirSim](../simulation/AIRSIM.md).
 
-**Plug the laptop in first.** On battery, flights fail for reasons that have nothing to do with the code.
+**Plug the laptop in first.** On battery the simulator stalls and flights abort.
 
 Start each one only after the one before it is ready:
 
@@ -44,7 +44,7 @@ Leave out `--gui` to run without a window.
 | `simulation-obstacles` | Buildings, walls and trees |
 | `simulation-adverse` | Wind, sensor faults and a low battery together |
 | `simulation-perception-stress` | Obstacles and strong wind, for the obstacle test |
-| `hardware-bench`, `hardware-flight` | Reserved names. They do not work. |
+| `hardware-bench`, `hardware-flight` | Reserved names. They do not run. |
 
 `--list-profiles` prints this list. `--scenario NAME` picks any file in
 [`simulation/scenarios`](../../simulation/scenarios/README.md) directly.
@@ -77,7 +77,7 @@ A fixed test flight that uses no AI:
 
 ### Stop
 
-Type `/quit` in terminal 3. Then Ctrl+C in terminal 2, then terminal 1.
+Enter `/quit` in terminal 3. Then Ctrl+C in terminal 2, then terminal 1.
 
 ### One-command check
 
@@ -89,8 +89,8 @@ This starts the simulator, flies one short test and exits.
 
 ## AirSim
 
-AirSim is the second simulator. It shows detailed Unreal Engine cities. Flight still goes through the Drone API
-and ArduPilot. AirSim's own movement commands are never used.
+AirSim shows detailed Unreal Engine cities. Flight goes through the Drone API and ArduPilot, never AirSim's own movement
+commands.
 
 ### Install a world
 
@@ -132,8 +132,8 @@ For the Blocks world, replace terminal 1 with:
 Checks: `./scripts/airsim-doctor` (settings only, starts nothing) and `./scripts/airsim-smoke` (reads sensors,
 never moves the drone).
 
-`./scripts/start-airsim-icarus7` is for a custom drone model. It needs a specially built Unreal world that has
-**not** been produced yet. See [its readiness page](../simulation/AIRSIM-ICARUS7-READINESS.md).
+`./scripts/start-airsim-icarus7` is for a custom drone model. It needs a specially built Unreal world, which is not available.
+See [AirSim](../simulation/AIRSIM.md).
 
 ## Cameras
 
@@ -154,7 +154,7 @@ Gazebo video goes to UDP ports 5600 (forward) and 5601 (downward). To watch on a
 ```
 
 With an Xbox controller it needs no window. For the keyboard, add `--hud`. `--list-controllers` shows what is connected.
-It refuses to connect to anything but the simulator on this computer.
+It connects only to the simulator on this computer.
 
 | Action | Keyboard | Xbox |
 | --- | --- | --- |
@@ -196,12 +196,7 @@ Autopilot sensor loss, in `edge-vision`, **without** the Drone API:
 third_party/ardupilot/.venv/bin/python scripts/simulation/test_autopilot_sensors.py --fly --faults --proximity-stop
 ```
 
-Two old tests no longer work with the current mission loop:
-
-| Script | Problem |
-| --- | --- |
-| `test-phase12-dcm-timeout` | Reads a result field (`counts`) that no longer exists. |
-| `run-golden-run` | Uses `dcm-fly --runtime scripted`, which no longer exists. |
+`test-phase12-dcm-timeout` and `run-golden-run` fail today. See [Project status](../reference/PROJECT-STATUS.md#setup-and-tools).
 
 ## Ports
 

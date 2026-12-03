@@ -1,124 +1,74 @@
-# Icarus7 AirSim vehicle module
+# Icarus7 AirSim drone
 
-This directory converts the reviewed `Icarus7_FlightControl_Review` UE4.27
-content project into an AirSim 1.8 vehicle integration. The delivered project
-is a visual asset source, not a runnable simulator: it has no AirSim plugin,
-pawn, level, runtime sensors, physics, complete-vehicle collision or packaged
-Linux binary.
+This module turns the Icarus7 3D project into a drone that flies in AirSim 1.8 under ArduPilot.
 
-## What the module supplies
+It adds:
 
-- A native `AIcarus7AirSimPawn` derived from AirSim's `AFlyingPawn`.
-- The five exact camera component names required by AirSim 1.8.
-- Four actuator-driven rotor pivots in ArduPilot Quad-X order: FR, RL, FL, RR.
-- Conservative compound body/arm/landing collision; propeller discs remain
-  visual and non-colliding.
-- Reviewed forward and downward camera positions, LiDAR, GPS/RTK and downward
-  range positions in body FRD.
-- A pinned AirSim 1.8 physics overlay selected only by `"Model": "Icarus7"`.
-- Component-derived 4.4745 kg mass and FRD inertia, canonical rotor positions,
-  10-inch propeller geometry, the frozen 15,606 RPM thrust point and the
-  existing 0.016 m moment/thrust ratio.
-- Separate headless and GUI settings, an idempotent installer, structural
-  validator, AirLib executable parameter test, packaging command and guarded
-  launcher.
+- a drone class, `AIcarus7AirSimPawn`, built on AirSim's `AFlyingPawn`;
+- AirSim's five required cameras;
+- four spinning rotors, in order: front right, rear left, front left, rear right;
+- box collision shapes for body, arms and legs (propellers do not collide);
+- LiDAR, GPS, camera and downward range positions;
+- the Icarus mass (4.4745 kg), inertia, propellers and thrust, selected with `"Model": "Icarus7"`;
+- settings with and without a window, an installer, a validator, a packager and a launcher.
 
-The module never changes the DCM or control authority. The custom pawn is still
-an `ArduCopter`; Icarus commands continue through the Drone API, ArduPilot SITL
-and AirSim's actuator/sensor boundary.
+Commands reach it through the Drone API and ArduPilot, as in every other Icarus simulation.
 
-Current runtime status (2026-10-24): the pawn compiles under UE 4.27, is
-cooked into the Blocks environment, spawns, rests on the ground and flies
-(`docs/simulation/images/icarus7-blocks-*.png`). Build AirLib with
-`scripts/simulation/airsim/build_airlib_libcxx.sh` first; GCC-built AirLib
-fails at the plugin link. The successful realistic AirVLN mission used that
-packaged executable's generic pawn, because a compiled city cannot take a new
-native pawn. See the
-[end-to-end readiness report](../../../../docs/simulation/AIRSIM-ICARUS7-READINESS.md)
-for the precise remaining acceptance gates.
+Setup overview, tuning and flight results: [AirSim](../../../../docs/simulation/AIRSIM.md#icarus7-the-custom-drone).
 
-## Source and build boundaries
+## Before you build
 
-The reviewed assets are user-supplied and intentionally remain outside Git.
-Their three identifying hashes are pinned in `manifest.json`. The source
-checkout is pinned to Microsoft AirSim `v1.8.0-linux` commit
-`caa13182328e866564c09fdeebca89ba024bc323`.
+- **Unreal Engine 4.27 from source.**
+- **AirSim source** at `v1.8.0-linux`, commit `caa13182328e866564c09fdeebca89ba024bc323`.
+- **The asset project**, `Icarus7_FlightControl_Review`. It is not in Git. `manifest.json` holds the hashes the installer checks.
+- **A source Unreal world.** A packaged city cannot load a new drone.
 
-An existing packaged AirVLN executable cannot accept a new native plugin or
-uncooked pawn. The module must be installed into an AirSim-enabled **source**
-Unreal project, then compiled and cooked with UE4.27. A source-licensed city
-map can be used in that project; the public AirVLN v2 download currently used
-by Icarus contains packaged binaries only.
-
-## Install into an AirSim environment source project
+Apply [the Unreal patch](patches/ue4.27-chaos-stdint-linux-game.patch) in the engine folder. Then build AirLib with Unreal's compiler; a GCC build fails when linking the plugin:
 
 ```bash
-cd /home/agrim/Desktop/Icarus
+scripts/simulation/airsim/build_airlib_libcxx.sh <ue-root> <airsim-source> <world-project-folder>
+```
 
+## Install and check
+
+```bash
 ./scripts/install-airsim-icarus7-module \
-  --asset-project '/home/agrim/Downloads/Icarus7_FlightControl_Review (2)' \
-  --environment-project /path/to/AirSimEnvironment/Environment.uproject \
-  --airsim-source /path/to/pinned/AirSim-v1.8.0
+  --asset-project <Icarus7_FlightControl_Review> \
+  --environment-project <world>/Environment.uproject \
+  --airsim-source <AirSim-v1.8.0>
 
 ./scripts/validate-airsim-icarus7-module \
-  --asset-project '/home/agrim/Downloads/Icarus7_FlightControl_Review (2)' \
-  --environment-project /path/to/AirSimEnvironment/Environment.uproject \
-  --airsim-source /path/to/pinned/AirSim-v1.8.0
+  --asset-project <Icarus7_FlightControl_Review> \
+  --environment-project <world>/Environment.uproject \
+  --airsim-source <AirSim-v1.8.0>
 ```
 
-For an environment that does not already contain the AirSim plugin, add
-`--link-airsim-plugin` during a local source build. Do not use that option to
-replace an existing project-owned plugin.
+Add `--link-airsim-plugin` to the install if the world has no AirSim plugin. Do not use it to replace a plugin the world already has.
 
-The installer verifies the asset hashes, applies the physics overlay only to
-the pinned AirSim revision, copies the assets and native plugin, enables both
-plugins, adds the asset root to `DirectoriesToAlwaysCook`, and writes an
-`.icarus7-module.json` receipt.
+The installer checks hashes, patches only the pinned AirSim version, copies the files, and writes `.icarus7-module.json`.
 
-## Build and package
-
-AirSim's C++ library can be built and checked independently:
+Test the physics alone:
 
 ```bash
-./scripts/test-airsim-icarus7-airlib --airsim-source /path/to/pinned/AirSim-v1.8.0
+./scripts/test-airsim-icarus7-airlib --airsim-source <AirSim-v1.8.0>
 ```
 
-The complete Unreal build requires a source-built Unreal Engine 4.27:
+## Package and fly
 
 ```bash
 ./scripts/package-airsim-icarus7-environment \
-  --ue-root /path/to/UnrealEngine-4.27 \
-  --environment-project /path/to/AirSimEnvironment/Environment.uproject \
-  --airsim-source /path/to/pinned/AirSim-v1.8.0
-```
+  --ue-root <UnrealEngine-4.27> \
+  --environment-project <world>/Environment.uproject \
+  --airsim-source <AirSim-v1.8.0>
 
-Packaging writes a hash-bound `icarus7-build.json`. The runtime launcher
-refuses a binary without this receipt or one whose entrypoint/settings digest
-has changed:
-
-```bash
 ./scripts/start-airsim-icarus7 --gui
-# or
-./scripts/start-airsim-icarus7
 ```
 
-## Known engineering limits
+Packaging writes `icarus7-build.json`. The launcher refuses a world without it, or one that changed since.
 
-- The asset's motor centres are visually symmetric at approximately ±176.8 mm
-  in X/Y. The canonical Icarus physics baseline is stretched-X at approximately
-  ±138.5/±173.4 mm. This module does not silently distort the visual asset or
-  rewrite the accepted Gazebo model. A mechanical review must select one
-  geometry before cross-simulator physical-equivalence claims.
-- Mass and inertia are component-derived design targets, not measurements from
-  an assembled aircraft.
-- The power coefficient preserves the Gazebo torque ratio; it is not a measured
-  propeller torque curve.
-- The package contains no license/redistribution document. Keep the assets out
-  of Git until ownership and redistribution terms are recorded.
-- Sensor-origin conflicts in the source-validation JSON were resolved in favor
-  of `UnrealFinalReopen.json`, which represents the post-import/reopen state.
-- A source Unreal environment and UE4.27 are mandatory for the final native
-  plugin compile and cooked Linux binary.
-- No custom AirSim wind controller or recorded wind campaign exists yet. The
-  AirVLN prompt-driven flight therefore does not establish the windy custom
-  drone result already available in Gazebo.
+## Know this
+
+- The 3D body places motors at about ±176.8 mm in X and Y; the physics uses about ±138.5 and ±173.4 mm. The two layouts are not the same.
+- Mass and inertia are design values. The power coefficient keeps Gazebo's torque ratio; it is not a measured propeller curve.
+- Sensor positions come from `UnrealFinalReopen.json` in the asset project.
+- **Licence:** the asset project has no licence or redistribution document. Keep it out of Git until its terms are recorded.

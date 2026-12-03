@@ -1,9 +1,8 @@
 # Media
 
-These images come from recorded simulation runs. No real drone was flown.
-They are made by [`make_media.py`](../make_media.py).
-The recordings in `logs/` and `output/` are not stored in git, so the script works only on the computer that has them.
-On any other computer it stops and lists what is missing.
+Every image here comes from a recorded simulation run and can be traced to it.
+
+[`make_media.py`](../make_media.py) builds them from recordings in `logs/` and `output/`. Those are not in git, so it runs only on the computer that has them; elsewhere it stops and lists what is missing.
 
 **Edits:** only cropping, resizing, compression, fewer GIF colours, and added labels. Brightness was not changed.
 
@@ -21,7 +20,7 @@ Those images are affected by those terms. The pack itself is not in this reposit
 | `search-sequence.jpg` | AirSim city, 24 Oct 2026 | Seven looks during a turn-and-look search, with headings and the camera model's logged answers. The last answer is "yes". | The frames were recorded for review and matched by time; they are not the exact pictures sent to the model. | Resize, labels |
 | `icarus7-airsim.jpg` | AirSim Blocks, 24 Oct 2026 | Chase view of the Icarus7 drone model. | Not a flight by the Icarus software. On-screen text in the original shows AirSim's own control interface was in use. | Crop to the simulator view, compression |
 | `flight-path.png` | Gazebo, 18 Nov 2026 | Track from above, and height over time, with each tool call shaded. | Position is the autopilot's own estimate. Only the near face of the building was measured. One flight. The small step before takeoff is the home height being reset when the motors were armed. | Drawn from the log |
-| `decision-time.png` | Gazebo, 18 Nov 2026 | Time for each of five decisions, and how the 247 s mission was spent. | One flight, so not an average. Models ran on the same laptop behind a stand-in server, so it says nothing about a hosted service. "Flying and everything else" is the time left over. "Looking and locating" includes a short LiDAR measurement. | Drawn from the log |
+| `decision-time.png` | Gazebo, 18 Nov 2026 | Time for each of five decisions, and how the 247 s mission was spent. | One flight, so not an average. Models ran on the same laptop behind a stand-in server; hosted speed is not shown. "Flying and everything else" is the time left over. "Looking and locating" includes a short LiDAR measurement. | Drawn from the log |
 
 ## Source runs
 

@@ -445,3 +445,23 @@ CHARTS["airsim-connections"] = ("flow", {
         ("g", "d", "RPC 41451: pictures and depth", "b", "b", {"kind": "data", "via": [(2.35, 1.95), (0, 1.95)]}),
     ],
 })
+
+CHARTS["harness"] = ("flow", {
+    "cw": 250, "rh": 125, "w": 205, "h": 72,
+    "zones": [("ICARUS: THE HARNESS", 0.72, -0.75, 4.5, 2.8)],
+    "boxes": {
+        "you": ("You\nspeak a mission", "person", 0, 0.75, 180, 72),
+        "loop": ("Agent loop\npick, run, see what happened", "code", 1.3, 0.75, 225, 90),
+        "see": ("See\nsearch, describe, count", "ai", 2.65, 0), "mea": ("Measure\nLiDAR and depth", "ai", 2.65, 0.75),
+        "act": ("Act\napproach, orbit, survey", "ai", 2.65, 1.5),
+        "ctl": ("Drone control\nplan, check, fly", "code", 3.9, 1.5, 190, 72), "rec": ("Record\nreplay and score", "sim", 1.3, 2.3, 225, 66),
+        "model": ("AI model\nswap local or cloud", "person", 1.3, -1.3, 225, 72), "drone": ("Drone\nArduPilot", "auto", 5.1, 1.5, 150, 72),
+    },
+    "lines": [
+        ("you", "loop", "", "r", "l"), ("model", "loop", "", "b", "t", {"both": True}),
+        ("loop", "see", "", "r.25", "l", {"via": [(2.05, 0.57), (2.05, 0)]}), ("loop", "mea", "tools", "r", "l"),
+        ("loop", "act", "", "r.75", "l", {"via": [(2.05, 0.93), (2.05, 1.5)]}),
+        ("act", "ctl", "", "r", "l"), ("ctl", "drone", "MAVLink", "r", "l"), ("loop", "rec", "", "b", "t"),
+        ("drone", "see", "what the drone senses", "t", "t", {"kind": "data", "via": [(5.1, -1.1), (2.65, -1.1)], "shift": 0.1}),
+    ],
+})

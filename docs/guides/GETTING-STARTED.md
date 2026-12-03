@@ -1,15 +1,12 @@
 # Getting started
 
-This guide takes a fresh computer to a first simulated flight. Everything here is simulation. Nothing in Icarus is
-approved for a real drone.
-
-You will set up three things:
+Go from a fresh computer to your first simulated mission. You set up three parts:
 
 | Part | What it is |
 | --- | --- |
-| Simulator | Gazebo draws the world and physics. ArduPilot SITL ("software in the loop") is the real autopilot program running on your computer. |
-| Drone API | A C++ service. It checks every flight command against safety rules before ArduPilot gets it. |
-| DCM | The Decision and Control Model. It reads your mission, asks an AI model for one step at a time, and sends that step to the Drone API. |
+| Simulator | Gazebo draws the world and its physics. ArduPilot SITL ("software in the loop") is the real autopilot program, running on your computer |
+| Drone API | A C++ service. Every flight command passes through it on the way to ArduPilot |
+| DCM | The Decision and Control Model: the agent loop. It takes your mission, asks an AI model for one step at a time, and runs that step |
 
 ![How the parts connect](../assets/diagrams/system.png)
 
@@ -18,14 +15,14 @@ You will set up three things:
 | Need | Why |
 | --- | --- |
 | Ubuntu 24.04, x86_64 | The installer refuses anything else. |
-| 16 GB RAM | Size of the only computer it has been tested on. |
+| 16 GB RAM | The size of the test computer. |
 | NVIDIA graphics card, about 6 GB | Runs the local model. The tested card is an RTX 4050 Laptop GPU. |
 | 30 GB free disk (about 75 GB more for AirSim cities) | Source code, builds, models. |
 | Mains power | On battery the laptop slows down and flights abort. |
-| `sudo` access and internet | Needed for installation. |
+| `sudo` access and internet | To install. Local missions then need no network. |
 
-The cloud model needs no graphics memory for decisions, but there is **no cloud-only installer yet**. The camera
-setup script in step 4 still checks the local model files, and the build in step 3 needs an NVIDIA driver.
+Install the local model even if you plan to fly with a cloud model. Step 3 needs an NVIDIA driver, and step 4 checks the
+local model files.
 
 ## 2. Install the Python and C++ tools
 
@@ -66,9 +63,9 @@ SECONDARY=Qwen_Qwen3.5-4B-Q4_K_M.gguf SECONDARY_QUANT=q4_k_m \
   --revision ba06320255db2dbec194dad738d066be90dabf29 --local-dir ~/models/qwen
 ```
 
-Without those variables the script downloads an older model that does not match the default settings.
+Keep those variables. Without them the script downloads a model that does not match the default settings.
 
-Those settings also contain the original developer's home folder. Make your own copy with the right paths:
+The default settings contain `/home/agrim`. Make a copy with your own paths:
 
 ```bash
 sed "s#/home/agrim#$HOME#g" config/dcm/agent-runtime.json > ~/models/agent-runtime.json
@@ -95,7 +92,7 @@ Check everything without flying:
 
 The first command runs the tests and builds. It ends with `Icarus simulation workspace validation passed`.
 
-## 5. Fly a first mission
+## 5. Fly your first mission
 
 Open three terminals in the repository.
 
@@ -111,19 +108,19 @@ Open three terminals in the repository.
 ./scripts/start-autonomy --profile edge-vision
 ```
 
-**Terminal 3: mission.** This uses the local model, so it needs no internet.
+**Terminal 3: mission.** The local model needs no internet.
 
 ```bash
 ./scripts/dcm-fly --runtime local --manifest ~/models/agent-runtime.json
 ```
 
-At `mission>` type:
+Give your mission at `mission>`. Speech input is the next build, so today it goes in as text:
 
 ```text
 Go up 3 m, face east, wait 5 seconds, then land.
 ```
 
-You should see one line starting with `→` for each step, such as `→ takeoff {...}`, and then a summary with the
+You see one line starting with `→` for each step, such as `→ takeoff {...}`, and then a summary with the
 outcome. The outcome is `completed` only if the model reported every step as done.
 
 To fly with a cloud model instead, set three variables and drop `--runtime local`
@@ -131,10 +128,10 @@ To fly with a cloud model instead, set three variables and drop `--runtime local
 
 ## 6. Stop
 
-1. Type `/quit` in terminal 3. If the drone is flying, it returns home and lands first.
+1. Enter `/quit` in terminal 3. If the drone is flying, it returns home and lands first.
 2. Press Ctrl+C in terminal 2, then terminal 1.
 
-Never kill single processes by hand. Each launcher cleans up what it started.
+Let each launcher clean up what it started. Do not kill single processes by hand.
 
 ## What gets created
 
@@ -149,10 +146,5 @@ Never kill single processes by hand. Each launcher cleans up what it started.
 
 The folders inside the repository are ignored by Git.
 
-## What has not been checked
-
-The install steps above were read from the scripts. They were not replayed from start to finish on a fresh machine
-for this guide. GitHub's automatic checks do replay the `dev` profile on a clean Ubuntu 24.04 machine.
-
 Next: [Mission guide](MISSION-GUIDE.md), [Running the simulators](SIMULATION-OPERATIONS.md),
-[Troubleshooting](TROUBLESHOOTING.md).
+[Troubleshooting](TROUBLESHOOTING.md). Limits: [Project status](../reference/PROJECT-STATUS.md#limits).

@@ -57,13 +57,13 @@ Not in Git.
 | Item | Used for | Notes |
 | --- | --- | --- |
 | Qwen3.5-4B Q4_K_M + projector | Local LLM and VLM | Checksums in `config/dcm/agent-runtime.json` |
-| Qwen2.5-VL-3B Q4_K_M + projector | Older VLM | Required by the camera setup script |
+| Qwen2.5-VL-3B Q4_K_M + projector | Extra VLM | Required by the camera setup script |
 | YOLO11 (`yolo11s` default) | Detection | **AGPL-3.0**; research only here |
 | Gazebo `actor` model | People in `edge-vision` | CC-BY-4.0 |
 | AirSim Blocks 1.8.0 | Simple AirSim world | Checksum in `config/simulation/airsim/` |
 | AirVLN cities | Realistic AirSim worlds | CC BY-NC 4.0: non-commercial only |
 
-Licences and sources: [Third-party](THIRD-PARTY.md). Icarus itself has no licence file yet.
+Licences and sources: [Third-party](THIRD-PARTY.md).
 
 ## Not used
 

@@ -1,12 +1,10 @@
-# MAVLink gateway
+# MAVLink gateway: the last step to the autopilot
 
-The MAVLink gateway is the part of the Drone API that talks to the autopilot. It turns typed calls
-such as "take off to 5 m" into autopilot messages. It turns incoming messages into one vehicle state.
+The gateway is the one place where Icarus talks to the autopilot. It turns typed calls such as "take off to 5 m" into
+MAVLink messages, and turns incoming messages into one vehicle state. It is part of the [Drone API](DRONE-API.md).
 
 Source: [mavlink_gateway.cpp](../../cpp/mavlink_gateway/mavlink_gateway.cpp) and
 [mavlink_gateway.hpp](../../cpp/mavlink_gateway/mavlink_gateway.hpp).
-
-Everything here is simulation only.
 
 ## What MAVLink is
 
@@ -67,8 +65,8 @@ Sent once, when the first autopilot heartbeat arrives.
 | `GPS_GLOBAL_ORIGIN` | every 1 s |
 | `HOME_POSITION` | once, and again when the EKF origin moves |
 
-These are requests. The actual rate depends on ArduPilot. The later, specific interval for a message
-is sent after the general 20 per second request. Delivered rates are not asserted here.
+These are requests. The delivered rate depends on ArduPilot. A specific interval for a message is sent after
+the general 20 per second request.
 
 ## Messages received
 
@@ -159,7 +157,7 @@ Simulation tests can inject loss or delay. Options exist in
 [main.cpp](../../cpp/drone_api/main.cpp) and are used by the `mavlink_loss` and `mavlink_delay`
 scenarios. A third option replaces the battery percentage; the AirSim launcher sets it to 100.
 
-## Not ready for real hardware
+## Work left for a hardware link
 
 | Missing | Why it matters |
 | --- | --- |

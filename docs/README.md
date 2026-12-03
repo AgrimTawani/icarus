@@ -1,5 +1,7 @@
 # Icarus documentation
 
+Icarus is the voice-first agentic harness for drones.
+
 New here? Read these in order:
 
 1. [Project README](../README.md): what Icarus is.
@@ -40,7 +42,7 @@ Don't know a word? Check the [glossary](reference/GLOSSARY.md).
 | Page | Contents |
 | --- | --- |
 | [Project status](reference/PROJECT-STATUS.md) | What works and what does not |
-| [Roadmap](ROADMAP.md) and [goal](GOAL.md) | What comes next, and why |
+| [Roadmap](ROADMAP.md) and [vision](VISION.md) | What comes next, and why |
 | [Tool catalogue](reference/TOOL-CATALOGUE.md) | Every action the AI can choose |
 | [Configuration](reference/CONFIGURATION.md) | Settings, variables and flags |
 | [Glossary](reference/GLOSSARY.md) | Words explained |
@@ -49,17 +51,11 @@ Don't know a word? Check the [glossary](reference/GLOSSARY.md).
 
 ## More detail
 
-- **Design decisions:** [who has authority](architecture/ADR-0001-SAFETY-AUTHORITY.md), [simulation and real drones](architecture/ADR-0002-SIMULATION-REAL-PARITY.md), [repeatable tests](architecture/ADR-0003-REPRODUCIBLE-SCENARIOS.md)
-- **Simulators:** [AirSim](architecture/AIRSIM-SIMULATION.md), [Icarus7 in AirSim](simulation/AIRSIM-ICARUS7-READINESS.md), [Gazebo sensors](simulation/GAZEBO-HARDWARE-FIDELITY.md), [coordinates](simulation/COORDINATE-FRAMES.md), [flight model](simulation/COMPACT-FLIGHT.md)
-- **Drone hardware design:** [parts list](vehicle/MARK4-V2-BOM.md), [3D model review](vehicle/AKSHU-STL-ASSESSMENT.md), [packaging](vehicle/AKSHU-CUSTOM-PACKAGING.md)
-- **Dated test reports:** [Drone API](simulation/PHASE-8-ACCEPTANCE.md), [obstacle avoidance](simulation/PHASE-9-ACCEPTANCE.md), [recording](simulation/PHASE-10-EPISODES.md), [release rules](architecture/PHASE-12-REGRESSION-POLICY.md)
-- **Research:** [summary and reports](research/README.md)
-- **Images:** [sources and credits](assets/media/README.md)
-- **Old documents:** [archive](archive/README.md), kept as history only
-
-## If two documents disagree
-
-The code and its tests win, then [project status](reference/PROJECT-STATUS.md). Archived pages never win.
+- **Design:** [design decisions](architecture/DESIGN-DECISIONS.md), [release gates](architecture/RELEASE-GATES.md)
+- **Simulators:** [Gazebo](simulation/GAZEBO.md), [AirSim](simulation/AIRSIM.md), [coordinates](simulation/COORDINATE-FRAMES.md)
+- **Aircraft:** [design and parts](vehicle/AIRCRAFT.md)
+- **Research:** [results](research/README.md), [evaluation](research/EVALUATION.md), [related work](research/RELATED-WORK.md)
+- **Pictures:** [simulation images](assets/media/README.md), [diagrams](assets/diagrams/README.md)
 
 Check every link after an edit:
 

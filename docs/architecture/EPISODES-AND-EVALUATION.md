@@ -1,10 +1,11 @@
-# Episodes and evaluation
+# Episodes: recorded, replayable, scored
 
-An **episode** is the saved record of one session with the drone. It lets you see what happened, check that the record was not changed, and test a new model on the same decisions.
+Every Icarus session is saved as an **episode**: what the model saw, what it chose, what the drone did and how it ended.
+Replay it to prove the record is intact. Feed its decisions to a new model to compare the two.
 
-Episodes are stored in `logs/episodes/`. Git ignores that folder, so episodes stay on your computer.
+Episodes are stored in `logs/episodes/`. Git ignores that folder, so they stay on your computer.
 
-Related: [data policy](../archive/architecture/DATA-AND-EVALUATION.md), [research results](../research/README.md), [Phase 10 record](../simulation/PHASE-10-EPISODES.md).
+Related: [research results](../research/README.md), [release gates](RELEASE-GATES.md).
 
 ## How it works
 
@@ -25,7 +26,7 @@ The folder name is the start time plus a random ID.
 | `config/` | Copy of the safety policy, scenario, and edge model manifest when used |
 | `raw_sensors/` | Gazebo sensor streams, when a recorder was running |
 | `feedback.json`, `review_queue.json` | Summary for human review; never applied automatically |
-| `edge_vision.jsonl` | Old continuous detector output, only if it existed |
+| `edge_vision.jsonl` | Continuous detector output, if one was running |
 
 Each event has `seq` (number), `unix_ms`, `monotonic_ns` (a clock that never goes backward), `kind` and `payload`.
 
@@ -53,8 +54,6 @@ Camera and depth pixels are not saved. Session and lease IDs are removed from no
 | `semantic_landing_assessment` | Landing check |
 | `target_tracking`, `target_anchor` | Target re-measured, or its stored position used |
 | `mission_resource_preparation` | Detector warmed up |
-
-Older episodes also contain kinds from removed designs, such as `mission_plan`.
 
 ## Sealing
 
@@ -120,7 +119,7 @@ This sends the recorded messages to a model again. No drone or simulator is invo
 # Cloud model, from the ICARUS_LLM_* settings
 .venv/bin/python scripts/autonomy/replay_decision_latency.py logs/episodes/<episode-id> --runtime cloud
 
-# Today's system prompt, every decision
+# The current system prompt, every decision
 .venv/bin/python scripts/autonomy/replay_decision_latency.py logs/episodes/<episode-id> --current --limit 0
 ```
 
@@ -142,7 +141,7 @@ Two traps:
 
 Code: [replay_decision_latency.py](../../scripts/autonomy/replay_decision_latency.py).
 
-## Checking a cloud provider
+## Check a cloud provider
 
 Run this before flying with a new service. It needs no simulator.
 
@@ -170,7 +169,7 @@ ICARUS_LLM_API_KEY=... ICARUS_LLM_MODEL=... \
 
 The test pictures are in the Git-ignored `output/` folder. A fresh clone does not have them, so the picture checks are skipped there. Use `--frames-dir` to point to a copy.
 
-These checks have passed only against a local stand-in server. See the [cloud results](../research/CLOUD-API-RESULTS.md).
+Recorded runs: [cloud results](../research/EVALUATION.md).
 
 ## How results are judged
 
@@ -185,7 +184,7 @@ When reporting results:
 1. State the number of runs. One flight is one example, not a rate.
 2. Keep failed runs.
 3. Name the simulator, scenario, seed, model and code version.
-4. Measure on AC power. On battery, AirSim stalled and its timings were wrong.
+4. Measure on AC power. On battery, AirSim stalls and its timings are wrong.
 5. Use private simulator truth only after the flight, for scoring.
 
 ## Other tools
@@ -197,14 +196,13 @@ When reporting results:
 | `.venv/bin/python scripts/autonomy/evaluate_operator_missions.py --output <dir>` | Flies a set of operator requests | Needs a running simulator; defaults to cloud |
 | `.venv/bin/python scripts/autonomy/record_camera_evidence.py --directory <dir> --process <pid>` | Saves pictures and poses during a run | Calls the Gazebo capture script |
 | `./scripts/export-candidates <episode> --output <file>` | Lists decisions for review | Every row says "do not train"; held-out episodes are refused |
-| `./scripts/evaluate-dcm`, `./scripts/compare-dcm`, `./scripts/evaluate-live-episodes`, `./scripts/check-phase12-gates` | Scoring for the older decision format | See below |
+| `./scripts/evaluate-dcm`, `./scripts/compare-dcm`, `./scripts/evaluate-live-episodes`, `./scripts/check-phase12-gates` | Score `dcm_decision` events | See below |
 
-The last row reads `dcm_decision` events. Current missions write `agent_decision` events. So `evaluate-live-episodes` reports no closed-loop decisions for a current mission. Use the replay, latency and decision tools above instead.
+The last row reads `dcm_decision` events. `dcm-fly` missions write `agent_decision` events. So `evaluate-live-episodes` reports no closed-loop decisions for them. Use the replay, latency and decision tools above instead.
 
 ## Limits
 
 - Cloud flights leave the manifest's `model` field empty. Read the `runtime_provenance` event instead.
 - Episodes are kept only on the local disk. There is no automatic backup or clean-up.
 - No independent mission-success scorer exists for free-form requests.
-- Most published results have one flight per mission.
 - No model has been trained on Icarus episodes.

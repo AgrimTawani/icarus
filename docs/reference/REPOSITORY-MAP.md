@@ -45,7 +45,7 @@ Folders holding only `.gitkeep`, such as `perception/camera/`, are empty placeho
 | Path | Does |
 | --- | --- |
 | `python/dcm/fly_cli.py` | `dcm-fly` program |
-| `python/dcm/fly.py` | Mission loop |
+| `python/dcm/fly.py` | Agent loop |
 | `python/dcm/agent_tools.py` | Tools and their checks |
 | `python/dcm/skills.py` | Search and survey |
 | `python/dcm/destinations.py` | Places, objects, waypoints |
@@ -57,7 +57,7 @@ Folders holding only `.gitkeep`, such as `perception/camera/`, are empty placeho
 | `python/perception/` | YOLO, vision model, measuring objects, landing zone |
 | `python/simulation/` | AirSim sensors (read only) |
 | `python/dataset_tools/` | Episode record, replay, export |
-| `python/dcm/evaluate*.py`, `compare*.py`, `observe*.py`, `promotion.py`, `v2_*.py` | Older offline evaluation |
+| `python/dcm/evaluate*.py`, `compare*.py`, `observe*.py`, `promotion.py`, `v2_*.py` | Offline evaluation |
 
 `python/evaluation/` is empty.
 
@@ -66,16 +66,16 @@ Folders holding only `.gitkeep`, such as `perception/camera/`, are empty placeho
 | Group | Commands |
 | --- | --- |
 | Install and check | `bootstrap`, `install_dependencies.sh`, `check-workspace`, `check-docs`, `generate-proto`, `build-metadata` |
-| Models | `setup-model-runtime`, `setup-vlm-runtime`, `setup-edge-vision-runtime`, `setup-vision-runtime` (older) |
+| Models | `setup-model-runtime`, `setup-vlm-runtime`, `setup-edge-vision-runtime`, `setup-vision-runtime` |
 | Gazebo | `start-sim`, `sim`, `start-autonomy`, `manual-control`, `view-camera`, `capture-camera-frame`, `capture-depth-frame` |
 | AirSim | `start-airsim-realistic`, `start-airsim-stack`, `start-airsim`, `start-airsim-icarus7`, `start-autonomy-airsim`, `stop-airsim`, `view-airsim-camera`, `airsim-doctor`, `airsim-smoke`, `airsim-sensor-bridge`, `capture-airsim-frame`, `fetch-airsim-blocks`, `fetch-airvln-environments` |
 | Custom AirSim drone | `install-airsim-icarus7-module`, `validate-airsim-icarus7-module`, `test-airsim-icarus7-airlib`, `package-airsim-icarus7-environment` |
 | Fly | `dcm-fly`, `run-mission` |
 | Live tests | `test-phase8`, `test-phase9`, `test-phase12-low-battery`, `test-phase12-narrow-route`, `fly-episode-corpus` |
-| Live tests that no longer work | `test-phase12-dcm-timeout`, `run-golden-run` |
+| Live tests that fail ([why](PROJECT-STATUS.md#setup-and-tools)) | `test-phase12-dcm-timeout`, `run-golden-run` |
 | Episodes | `replay-episode`, `test-phase10`, `export-candidates`, `evaluate-live-episodes`, `report-edge-vision` |
 | Camera tools | `detect-edge-image`, `detect-image`, `assess-landing-zone`, `start-edge-vision` |
-| Older evaluation | `evaluate-dcm`, `observe-dcm`, `compare-dcm`, `build-dcm-feedback`, `evaluate-dcm-v2-promotion`, `check-phase12-gates`, `phase12-campaign`, `generate-dcm-body` |
+| Offline evaluation | `evaluate-dcm`, `observe-dcm`, `compare-dcm`, `build-dcm-feedback`, `evaluate-dcm-v2-promotion`, `check-phase12-gates`, `phase12-campaign`, `generate-dcm-body` |
 
 Useful files in `scripts/autonomy/`:
 
@@ -103,13 +103,15 @@ Useful files in `scripts/autonomy/`:
 
 | Path | Contents |
 | --- | --- |
+| `docs/README.md`, `docs/VISION.md`, `docs/ROADMAP.md` | Index, goal, what comes next |
 | [`docs/guides/`](../guides/GETTING-STARTED.md) | How to do things |
-| [`docs/architecture/`](../architecture/README.md) | How it works |
-| [`docs/simulation/`](../simulation/README.md) | Simulators |
-| [`docs/reference/`](CONFIGURATION.md) | Look-up tables |
-| [`docs/research/`](../research/README.md) | Experiments and results |
-| `docs/archive/` | Old documents. Often wrong now |
-| `docs/vehicle/`, `docs/startup/` | Drone parts, business documents |
+| [`docs/architecture/`](../architecture/README.md) | How it works, part by part. Also [DESIGN-DECISIONS.md](../architecture/DESIGN-DECISIONS.md) and [RELEASE-GATES.md](../architecture/RELEASE-GATES.md) |
+| [`docs/simulation/`](../simulation/README.md) | [GAZEBO.md](../simulation/GAZEBO.md), [AIRSIM.md](../simulation/AIRSIM.md), [COORDINATE-FRAMES.md](../simulation/COORDINATE-FRAMES.md) |
+| [`docs/vehicle/AIRCRAFT.md`](../vehicle/AIRCRAFT.md) | The aircraft |
+| [`docs/research/`](../research/README.md) | [EVALUATION.md](../research/EVALUATION.md), [RELATED-WORK.md](../research/RELATED-WORK.md), test data in `vision-bench/` |
+| `docs/reference/` | Look-up tables and [project status](PROJECT-STATUS.md) |
+| `docs/assets/` | Pictures and diagrams |
+| `docs/startup/` | Business documents |
 
 ## Rules
 

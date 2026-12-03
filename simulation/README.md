@@ -1,38 +1,28 @@
-# Icarus Gazebo Simulation Workspace
+# Simulation assets
 
-All project-owned Gazebo assets live here. Nothing in `third_party/` may be
-edited to implement an Icarus vehicle, world, parameter, scenario, or test.
+Everything Icarus owns for its simulators lives here: drones, worlds, scenarios, settings and plugins. Put project changes here; leave `third_party/` as downloaded.
 
-## Directories
+| Folder | Contents |
+| --- | --- |
+| `models/` | Drone models and meshes |
+| `worlds/` | Gazebo worlds |
+| `scenarios/` | Test definitions: world, wind, faults, limits ([guide](scenarios/README.md)) |
+| `parameters/` | ArduPilot settings for simulation |
+| `plugins/` | Gazebo plugins for motors, wind and battery; built by `scripts/bootstrap` |
+| `patches/` | Changes applied to third-party simulator code |
+| `airsim/` | Source of the [Icarus7 AirSim drone](airsim/vehicles/icarus7/README.md) |
+| `launch/` | Gazebo window layouts |
 
-- `models/`: SDF models, primitive collision geometry, and project-owned meshes.
-- `worlds/`: Gazebo worlds that include project-owned models.
-- `parameters/`: ArduPilot SITL parameter baselines and scenario overlays.
-- `plugins/`: Gazebo plugins built by `scripts/bootstrap`.
-- `patches/`: Patches applied to third-party simulator code.
-- `airsim/`: Source of the custom AirSim drone.
-- `scenarios/`: Versioned mission, environment, fault, and seed definitions.
-- `launch/`: Declarative launch profiles consumed by repository scripts.
-- `tests/`: Simulation validation and regression-test inputs.
+## Rules
 
-## Asset Policy
+- Record the source, version, licence and changes of every imported file.
+- The repository has no licence yet, so do not redistribute imported meshes or textures. See [third-party credits](../docs/reference/THIRD-PARTY.md).
+- AirSim worlds have their own licences and are downloaded, not stored here. See [AirSim](../docs/simulation/AIRSIM.md).
 
-Each imported asset must include its source URL, exact revision or version,
-license, and any local modification. Original Icarus files use the repository's
-project license once one is selected. Until then, do not redistribute imported
-meshes or textures.
-
-Validate every SDF file with:
+Check every SDF (Gazebo model) file:
 
 ```bash
 ./scripts/simulation/validate_sdf.sh
 ```
 
-Phase 5 scenarios are described in [scenarios/README.md](scenarios/README.md).
-Generate a deterministic world with `scripts/simulation/build_phase5_world.py`
-or run it through `./scripts/sim --scenario <name>`.
-
-Downloaded AirSim worlds are intentionally not placed here: they are externally licensed
-Unreal environments managed through `config/simulation/airsim/` and
-`scripts/simulation/airsim/`. See
-[`docs/architecture/AIRSIM-SIMULATION.md`](../docs/architecture/AIRSIM-SIMULATION.md).
+How to fly: [Simulation](../docs/simulation/README.md).

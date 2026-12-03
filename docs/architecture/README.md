@@ -1,14 +1,28 @@
-# Icarus architecture: the whole system on one page
+# The Icarus harness
 
-Icarus is voice first. A person speaks a mission in plain words, such as "take off, find a building, fly around it and come
-back". An AI model chooses each step from what it sees and measures. The software turns
-that step into flight, then shows the model what happened.
+**Icarus is a voice-first agentic harness for drones.** You speak intent: "take off, find a building, fly around it and
+come back". An AI agent flies the mission, deciding each step from what it sees and measures.
 
-**Simulation only.** Icarus flies in two simulators, Gazebo and AirSim. Nothing is approved for real flight.
+The harness is everything around the model that turns it into a working pilot. The model is a part you can swap.
+
+| Part of the harness | What it does | Read |
+|---|---|---|
+| **Agent loop** | Asks the model for one step, checks it, flies it, shows it the result, repeats | [Agent loop](DCM.md) |
+| **Tools** | 23 typed actions the model may call | [Tool catalogue](../reference/TOOL-CATALOGUE.md) |
+| **Context** | A short line of fresh aircraft state, plus the mission and every result so far | [Agent loop](DCM.md#2-the-decision-loop) |
+| **Skills** | One model decision that runs many moves: search, acquire, survey | [Skills](DCM.md#skills) |
+| **Perception** | Turns pixels into targets measured by LiDAR (a laser distance sensor) | [Perception](PERCEPTION.md) |
+| **Models** | Local or cloud, same loop, same checks | [Models](MODELS.md) |
+| **Execution** | One command path from intent to motors | [Drone API](DRONE-API.md) |
+| **Recovery** | Retries, holds, returns home or lands when something fails | [Recovery](DCM.md#9-failure-and-recovery) |
+| **Receipts, replay, scoring** | Every mission recorded, replayable and scored | [Episodes](EPISODES-AND-EVALUATION.md) |
+
+The mission enters the agent loop as text. Speech-to-text is the one front-end piece not wired yet. See
+[project status](../reference/PROJECT-STATUS.md) for the full list of limits.
 
 ## 1. The layers
 
-Read from top to bottom. A command only moves down through every layer; measurements move back up.
+Commands only move down, through every layer. Measurements move back up.
 
 ![The layers from operator to motors](../assets/diagrams/layers.png)
 
@@ -17,7 +31,7 @@ Read from top to bottom. A command only moves down through every layer; measurem
 | Layer | In one sentence |
 |---|---|
 | **Operator** | Gives the mission, answers questions, can stop the drone at any time |
-| **DCM** (Decision and Control Model) | Python loop that asks an AI model for one step, checks it, runs it, and reports back |
+| **DCM** (Decision and Control Model) | The agent loop: Python that asks an AI model for one step, checks it, runs it, and reports back |
 | **Drone API** | C++ program, `icarus-drone-api`, that is the only way to command the drone |
 | **MAVLink gateway** | Part of the Drone API; speaks MAVLink, the drone message protocol |
 | **ArduPilot** | Open flight-control software; keeps the drone stable and drives the motors |
@@ -26,17 +40,17 @@ Inside the Drone API: *guardrails* (reject unsafe requests), *mission executor* 
 planner* (finds a path around obstacles), *safety supervisor* (watches all the time) and *state engine* (latest known
 state).
 
-## 2. One mission, step by step
+## 2. One mission, end to end
 
-"Take off, find a building, orbit it, return":
+"Take off, find a building, orbit it, return." The model decides after each real result:
 
 ![One mission step by step](../assets/diagrams/one-mission.png)
 
-A recorded run of this mission is in [DCM, section 11](DCM.md#11-a-real-example).
+A recorded run, with every call and timing, is in [agent loop, section 11](DCM.md#11-a-recorded-mission).
 
-## 3. Who is allowed to do what
+## 3. Who may do what
 
-The rule is simple: **the closer to the motors, the more authority.**
+**The closer to the motors, the more authority.**
 
 | Who | May | May not |
 |---|---|---|
@@ -50,8 +64,8 @@ The rule is simple: **the closer to the motors, the more authority.**
 | Manual pilot | Meant to have priority | Not connected yet: Icarus gets no takeover signal, so it may set its own mode again. See [gaps](SAFETY.md#known-gaps) |
 
 The **control lease** is a time-limited permission, renewed every 3 s. If the DCM dies while airborne, the lease expires.
-The supervisor then brakes, and returns home after 5 more seconds. The reasons are in
-[ADR-0001](ADR-0001-SAFETY-AUTHORITY.md).
+The supervisor then brakes, and returns home after 5 more seconds. The reasoning is in
+[design decisions](DESIGN-DECISIONS.md#1-the-model-proposes-fixed-code-decides).
 
 Some limits, from [the safety policy](../../config/safety/v1.yaml): 30 m altitude, 100 m from home, 5 m/s, 2 m hard
 obstacle distance, return home at 30 % battery, land at 20 %. See [Safety](SAFETY.md).
@@ -77,7 +91,7 @@ SITL means "software in the loop": the real ArduPilot code, running on a compute
 
 Two terminals plus the simulator are needed. [Simulation](../simulation/README.md) has the details.
 
-## 5. Design principles
+## 5. Operating rules
 
 1. **The model suggests; code decides.** A model's reply is never sent to the drone without checks.
 2. **One step at a time.** Each step is chosen after seeing the last real result.
@@ -89,17 +103,17 @@ Two terminals plus the simulator are needed. [Simulation](../simulation/README.m
 7. **Record everything.** Each run keeps its prompts, replies, results and model identity.
 8. **Local or cloud, same rules.** Where the model runs does not change any check.
 
-## 6. What the system gives you back
+## 6. What every mission leaves behind
 
-Every run is saved as an **episode**: prompts, decisions, actions, state and outcome, with file fingerprints. It can be
-replayed and scored. Operators are not identified, and episodes are marked as not reviewed for training. See
+Each run is saved as an **episode**: prompts, decisions, actions, state and outcome, with file fingerprints. You can
+replay it and score it. Operators are not identified, and episodes are marked as not reviewed for training. See
 [Episodes and evaluation](EPISODES-AND-EVALUATION.md).
 
 ## 7. Where to read more
 
 | Document | Read it to learn |
 |---|---|
-| [DCM](DCM.md) | How decisions are made, checked and stopped |
+| [DCM, the agent loop](DCM.md) | How decisions are made, checked and stopped |
 | [Models](MODELS.md) | Decision, camera and detector models; local and cloud |
 | [Perception](PERCEPTION.md) | How images and LiDAR become measurements |
 | [Drone API](DRONE-API.md) | The services, actions, guardrails and planner |
@@ -107,6 +121,8 @@ replayed and scored. Operators are not identified, and episodes are marked as no
 | [MAVLink gateway](MAVLINK-GATEWAY.md) | How commands reach the autopilot |
 | [Flight control](FLIGHT-CONTROL.md) | ArduPilot modes, control loops and motors |
 | [Episodes and evaluation](EPISODES-AND-EVALUATION.md) | What is recorded and how it is scored |
+| [Design decisions](DESIGN-DECISIONS.md) | The three rules the code is built on |
+| [Release gates](RELEASE-GATES.md) | What a model or controller must pass |
 | [Simulation](../simulation/README.md) | Gazebo, AirSim, ports and data flow |
 | [Research](../research/README.md) | Experiments and results |
 | [Getting started](../guides/GETTING-STARTED.md) | First flight in a simulator |
@@ -119,21 +135,17 @@ replayed and scored. Operators are not identified, and episodes are marked as no
 | [Tool catalogue](../reference/TOOL-CATALOGUE.md) | All 23 tools |
 | [Glossary](../reference/GLOSSARY.md) | Words and abbreviations |
 | [Repository map](../reference/REPOSITORY-MAP.md) | Where the code is |
-| [Project status](../reference/PROJECT-STATUS.md) | What works and what does not |
+| [Project status](../reference/PROJECT-STATUS.md) | What works, what is tested, and every limit |
 | [Dependencies](../reference/DEPENDENCIES.md) | External software |
-| [Roadmap](../ROADMAP.md) | What may come next |
+| [Roadmap](../ROADMAP.md) | What comes next |
 
-Design records: [safety authority](ADR-0001-SAFETY-AUTHORITY.md),
-[simulation and real parity](ADR-0002-SIMULATION-REAL-PARITY.md),
-[reproducible scenarios](ADR-0003-REPRODUCIBLE-SCENARIOS.md).
+## 8. Before you build on it
 
-## 8. Limits
-
-- **No real flight.** The safety numbers are for simulation and say so in the policy file.
-- **Cloud mode** has been tested end to end only against a local stand-in server.
-- **The links are not encrypted** (gRPC and MAVLink), which is only acceptable because they stay on one computer.
-- **One drone.** The vehicle id `icarus-01` is fixed in the client.
-- **Mission success is the model's own report**, checked once against the results but not against the real world.
-- **AirSim battery is fixed.** [The AirSim launcher](../../scripts/start-autonomy-airsim) sets it to 100 %, so low-battery
-  reactions are not exercised there.
+- **Keep the links on one computer.** gRPC and MAVLink are not encrypted.
+- **One aircraft.** The vehicle id `icarus-01` is fixed in the client.
+- **Mission success is the model's own report**, checked once against the results but not against the world.
+- **The AirSim battery is fixed** at 100 % by [its launcher](../../scripts/start-autonomy-airsim), so low-battery
+  reactions do not run there.
 - **Landing-spot assessment** works in Gazebo only.
+
+All other limits: [project status](../reference/PROJECT-STATUS.md).
